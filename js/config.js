@@ -25,7 +25,7 @@ const PLAYER = {
 const ENEMY = {
   radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 사수와 떨어져 있는 최소 거리
   turn: 3,                                    // 초당 몸을 돌리는 각도. 낮을수록 조준이 굼뜹니다
-  spread: 0.12, bulletSpeed: 520,             // 조준이 흔들리는 폭, 총알 속도(사수의 총알보다 느려서 보고 피할 수 있습니다)
+  bulletSpeed: 520,                           // 총알 속도(사수의 총알보다 느려서 보고 피할 수 있습니다)
   pace: 1, fireScale: 1, toughness: 0,        // 이동 속도 배율, 발사 간격 배율, 모든 적에게 더하는 체력
   strikeReach: 60, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
   tell: 0.4,                                  // 쏘기 이만큼 전부터 총을 뒤로 당겨서 곧 쏜다는 것을 보여 줍니다

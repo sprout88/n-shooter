@@ -13,7 +13,6 @@ const TUNABLES = [
   { label: '추가 체력', obj: ENEMY, key: 'toughness', min: 0, max: 5, step: 1 },
   { label: '이동 속도 배율', obj: ENEMY, key: 'pace', min: 0.4, max: 2, step: 0.1 },
   { label: '발사 간격 배율', obj: ENEMY, key: 'fireScale', min: 0.3, max: 3, step: 0.1 },
-  { label: '조준 흔들림', obj: ENEMY, key: 'spread', min: 0, max: 0.5, step: 0.01 },
   { label: '회전 속도', obj: ENEMY, key: 'turn', min: 1, max: 10, step: 0.5 },
   { label: '총알 속도', obj: ENEMY, key: 'bulletSpeed', min: 200, max: 1200, step: 20 },
   { label: '경직 시간 (초)', obj: ENEMY, key: 'stagger', min: 0, max: 1.5, step: 0.05 },
