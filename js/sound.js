@@ -72,6 +72,7 @@ const sound = {
   alert() { tone(520, 820, 0.12, 0.2, 'square'); },                                      // 적이 알아챔
   door() { noise(0.25, 300, 0.5); tone(130, 80, 0.3, 0.35); },                           // 증원이 들어옴
   pick() { tone(700, 1050, 0.09, 0.25); },                                               // 탄을 얻음
+  graze(close) { noise(0.16, 1400 + 1400 * close, 0.12 + 0.3 * close, 'bandpass'); tone(1100, 380, 0.13, 0.04 + 0.1 * close, 'sine'); },   // 투사체가 스쳐 지나감. 가까울수록 크고 날카롭습니다
   clear() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 0.3, 'triangle', i * 0.11)); },   // 이김
 };
 

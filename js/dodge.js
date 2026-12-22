@@ -31,6 +31,7 @@ const DODGE_KNOBS = [
   { label: '판단 보기', obj: DODGE, key: 'think', live: true },
 ];
 const TURRET_RADIUS = 16;
+const GRAZE = 70;                             // 몸과의 틈이 이보다 좁게 지나가면 스치는 소리가 납니다
 
 const dodge = {
   turrets: [], volleys: [],                   // 포탑들, 아직 끝나지 않은 사격들
@@ -62,7 +63,7 @@ function setupDodge() {
   dodge.turrets = Array.from({ length: DODGE.turrets }, (_, i) =>
     ({ x: 0, y: 0, angle: 0, recoil: 0, timer: 0.8 + i * DODGE.every / DODGE.turrets, volley: null }));
   placeTurrets();
-  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, planAt: -1, stale: false, px: player.x, py: player.y, vx: 0, vy: 0 });
+  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, planAt: -1, stale: false, grazeAt: -1, px: player.x, py: player.y, vx: 0, vy: 0 });
   pilot.x = pilot.y = 0;
   showDodge();
 }
@@ -171,6 +172,14 @@ function dodgeUpdate(dt) {
     t.timer = DODGE.every;
     lockAim(t);
     if (!DODGE.windup) launch(t.volley);
+  }
+  for (const b of bullets) {                  // 맞지 않고 몸 옆을 지나치는 순간에 스치는 소리를 냅니다
+    if (!b.volley || b.passed || (b.x - player.x) * b.vx + (b.y - player.y) * b.vy < 0) continue;
+    b.passed = true;
+    const miss = Math.abs((player.x - b.x) * b.vy - (player.y - b.y) * b.vx) / b.speed - dodgeNeed();   // 몸과 투사체 사이의 틈
+    if (miss > GRAZE || clock < dodge.grazeAt + 0.07) continue;   // 멀리 지나간 것은 조용히, 연사에서는 겹치지 않게
+    dodge.grazeAt = clock;
+    sound.graze(1 - Math.max(0, miss) / GRAZE);
   }
   dodge.volleys = dodge.volleys.filter(v => {  // 투사체가 모두 사라진 사격은 결과를 셉니다
     if (!v.fired || v.bullets.some(b => !b.dead)) return true;
