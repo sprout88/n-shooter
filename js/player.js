@@ -24,7 +24,7 @@ function fire() {
   }
   const cos = Math.cos(player.angle), sin = Math.sin(player.angle);
   bullets.push({
-    x: player.x + cos * MUZZLE, y: player.y + sin * MUZZLE,
+    x: player.x + cos * muzzle(PLAYER.radius), y: player.y + sin * muzzle(PLAYER.radius),
     vx: cos * BULLET.speed, vy: sin * BULLET.speed, angle: player.angle,
     speed: BULLET.speed, from: 'player',
   });

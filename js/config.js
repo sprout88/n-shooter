@@ -17,9 +17,9 @@ const SHORT_SIDE = 600;
 const WALL = 18;                              // 화면 끝에서 벽까지
 const SAFE_DISTANCE = 130;                    // 플레이어와 타겟 사이의 최소 거리
 const BULLET = { speed: 900, radius: 5 };
-const MUZZLE = 58;                            // 몸 중심에서 총구까지
+const muzzle = r => r + BULLET.radius + 1;    // 총알이 나오는 곳: 반지름 r인 몸의 바로 바깥
 const PLAYER = {
-  speed: 280, radius: 30, hp: 5,              // radius는 벽과 타겟에 부딪히는 크기, hp는 버티는 피격 수
+  speed: 280, radius: 22, hp: 5,              // radius는 몸의 크기. 그려지는 원과 모든 충돌 판정이 이 값 하나를 씁니다. hp는 버티는 피격 수
   magazine: 12, reload: 1.1, pickup: 6,       // 탄창 크기, 재장전 시간, 떨어진 총 하나에서 얻는 탄 수
   headRadius: 9,                              // 총알이 적의 중심을 이만큼 가까이 지나가면 머리에 맞은 것으로 칩니다
   shoveReach: 84, shoveArc: 1.1, shoveEvery: 0.55,   // 밀치기가 닿는 거리, 좌우 각도, 다시 쓰기까지의 시간
@@ -27,12 +27,12 @@ const PLAYER = {
   rollSpeed: 720, rollTime: 0.26, rollEvery: 0.9,    // 구르기 속도, 지속 시간, 다시 쓰기까지의 시간
 };
 const ENEMY = {
-  radius: 30, spawnDistance: 200,             // 몸 크기, 시작할 때 사수와 떨어져 있는 최소 거리
+  radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 사수와 떨어져 있는 최소 거리
   turn: 3,                                    // 초당 몸을 돌리는 각도. 낮을수록 조준이 굼뜹니다
   spread: 0.12, bulletSpeed: 520,             // 조준이 흔들리는 폭, 총알 속도(사수의 총알보다 느려서 보고 피할 수 있습니다)
   pace: 1, fireScale: 1, toughness: 0,        // 이동 속도 배율, 발사 간격 배율, 모든 적에게 더하는 체력
   stagger: 0.45, down: 1.6,                   // 맞고 비틀거리는 시간, 밀쳐져 넘어져 있는 시간
-  strikeReach: 74, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
+  strikeReach: 60, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
   viewRange: 430, viewArc: 1, hearRange: 520, // 경계 전 적이 보는 거리, 좌우 시야각, 총소리를 듣는 거리
 };
 const ROLES = {                               // range는 다가와서 멈추는 거리, fireEvery는 발사 간격

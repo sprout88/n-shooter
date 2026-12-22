@@ -17,6 +17,14 @@ function movePlayer(dt) {
       next.y += ny / n * depth;
     }
     pushOutWalls(next, PLAYER.radius);
+    if (player.roll <= 0) {                   // 적의 몸은 뚫고 지나갈 수 없습니다. 구를 때만 빠져나갑니다
+      for (const e of enemies) {
+        const sx = next.x - e.x, sy = next.y - e.y, gap = Math.hypot(sx, sy) || 1, need = PLAYER.radius + ENEMY.radius;
+        if (e.held > 0 || gap >= need) continue;
+        next.x += sx / gap * (need - gap);
+        next.y += sy / gap * (need - gap);
+      }
+    }
     next.x = clamp(next.x, edge, world.w - edge);
     next.y = clamp(next.y, edge, world.h - edge);
   }
@@ -85,8 +93,8 @@ function update(dt) {
       const target = targets.find(t => surfaceDistance(t, b.x, b.y) < BULLET.radius);
       // 사수의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
       const enemy = enemies.find(e => (mine ? !(e.held > 0) : e !== b.owner && (lab.friendlyFire || e.held > 0))
-        && near(e, ENEMY.radius - 6));
-      if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, BULLET.radius - 1))) {
+        && near(e, ENEMY.radius + BULLET.radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
+      if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, BULLET.radius))) {
         b.dead = true;
         sound.wall();
         burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, [mine ? 'hero' : 'mark']);
@@ -101,7 +109,7 @@ function update(dt) {
         const head = mine && lab.headshots && off < PLAYER.headRadius;
         if (head || (mine && lab.melee && enemy.down > 0)) kill(enemy, b.angle, head);
         else wound(enemy, b.angle);
-      } else if (!mine && !over && player.roll <= 0 && near(player, PLAYER.radius - 6)) {
+      } else if (!mine && !over && player.roll <= 0 && near(player, PLAYER.radius + BULLET.radius)) {
         b.dead = true;
         hurtPlayer(b.angle);
       }

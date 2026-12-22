@@ -58,7 +58,7 @@ function act(e, dt) {
     if (e.cooldown <= 0 && Math.abs(turn) < 0.2) {
       const a = e.angle + random(-ENEMY.spread, ENEMY.spread);
       bullets.push({
-        x: e.x + Math.cos(e.angle) * MUZZLE, y: e.y + Math.sin(e.angle) * MUZZLE,
+        x: e.x + Math.cos(e.angle) * muzzle(ENEMY.radius), y: e.y + Math.sin(e.angle) * muzzle(ENEMY.radius),
         vx: Math.cos(a) * ENEMY.bulletSpeed, vy: Math.sin(a) * ENEMY.bulletSpeed, angle: a,
         speed: ENEMY.bulletSpeed, from: 'enemy', owner: e,
       });
@@ -85,8 +85,8 @@ function moveEnemy(e, dt) {
   e.kx *= 1 - Math.min(1, 6 * dt);
   e.ky *= 1 - Math.min(1, 6 * dt);
   if (e.held > 0) {                           // 붙잡힌 적은 사수 앞에 끌려다닙니다
-    e.x = player.x + Math.cos(player.angle) * 46;
-    e.y = player.y + Math.sin(player.angle) * 46;
+    e.x = player.x + Math.cos(player.angle) * (PLAYER.radius + ENEMY.radius);
+    e.y = player.y + Math.sin(player.angle) * (PLAYER.radius + ENEMY.radius);
     e.angle = player.angle;
     return;
   }
@@ -96,13 +96,13 @@ function moveEnemy(e, dt) {
 
   for (const other of [player, ...enemies]) { // 사수나 다른 적과 겹치면 밀려납니다
     if (other === e) continue;
-    const sx = e.x - other.x, sy = e.y - other.y, gap = Math.hypot(sx, sy) || 1, need = ENEMY.radius * 2 + 6;
+    const sx = e.x - other.x, sy = e.y - other.y, gap = Math.hypot(sx, sy) || 1, need = ENEMY.radius + (other === player ? PLAYER.radius : ENEMY.radius);
     if (gap < need) {
       e.x += sx / gap * (need - gap);
       e.y += sy / gap * (need - gap);
     }
   }
-  pushOutWalls(e, ENEMY.radius - 4);
+  pushOutWalls(e, ENEMY.radius);
   const edge = WALL + ENEMY.radius;
   e.x = clamp(e.x, edge, world.w - edge);
   e.y = clamp(e.y, edge, world.h - edge);

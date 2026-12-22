@@ -102,45 +102,33 @@ function drawPickup(p) {
   ctx.restore();
 }
 
-// 위에서 본 사람입니다. 어깨는 타원, 총은 사각형, 머리와 손은 원, 발은 작은 타원입니다.
-// a는 사수나 적, g는 그 걸음. face를 주면 머리와 손까지 그리고, 없으면 그림자용 윤곽만 그립니다.
-// gun이 false면 맨손이고, size로 몸을 줄여 구르는 모습을 냅니다.
-function drawActor(a, g, dx, dy, fill, face, gun = true, size = 1) {
-  const kick = calm.matches ? 0 : a.recoil * 9;
-  if (g.stride > 0.01 && size === 1) {        // 발은 가는 방향으로 번갈아 내딛고, 몸보다 먼저 그려 몸 아래에 깔립니다
-    for (const side of [-1, 1]) {
-      const along = Math.sin(g.phase) * side * g.stride * 23, across = side * 11;
-      ctx.beginPath();
-      ctx.ellipse(a.x + dx + g.x * along - g.y * across, a.y + dy + g.y * along + g.x * across,
-        10, 6, Math.atan2(g.y, g.x), 0, TAU);
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-  }
-  ctx.save();
-  ctx.translate(a.x + dx, a.y + dy);
-  ctx.rotate(a.angle);
-  ctx.scale(size, size);
-  ctx.fillStyle = fill;
-  if (gun) {
-    ctx.fillRect(8 - kick, -7, MUZZLE - 8, 14);
-    ctx.fillRect(MUZZLE - 14 - kick, -10, 14, 20);
-  }
+// 위에서 본 사람은 충돌 크기와 똑같은 반지름 r의 원입니다. 원 밖으로는 아무것도 나오지 않습니다.
+// 안쪽 표시가 바라보는 방향과 무기를 알립니다: 총이 있으면 중심에서 가장자리까지의 막대, 맨손이면 앞을 가리키는 쐐기.
+// mark를 주지 않으면 그림자용 원만 그립니다.
+function drawActor(a, r, dx, dy, fill, mark, gun = true) {
+  shape(a.x + dx, a.y + dy, r, 0, 0, fill);
+  if (!mark) return;
+  const cos = Math.cos(a.angle), sin = Math.sin(a.angle);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 22, 33, 0, 0, TAU);
-  ctx.fill();
-  if (!gun) for (const side of [-1, 1]) shape(22 + kick * 1.6, side * 17, 9, 0, 0, face ?? fill);   // 주먹은 칠 때 앞으로 나갑니다
-  if (face) {
-    if (gun) {
-      shape(37 - kick, -9, 8, 0, 0, face);
-      shape(25 - kick, 10, 8, 0, 0, face);
-    }
-    shape(-2, 0, 15, 0, 0, face);
-    ctx.fillStyle = fill;
-    ctx.fillRect(4, -8, 5, 16);
-    if (gun && kick > 4) shape(MUZZLE + 10, 0, 16 * a.recoil, 4, 0, color.pale);
+  if (gun) {
+    ctx.moveTo(a.x + cos * 4, a.y + sin * 4);
+    ctx.lineTo(a.x + cos * (r - 1), a.y + sin * (r - 1));
+    ctx.lineCap = 'butt';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = mark;
+    ctx.stroke();
+  } else {
+    const back = r * 0.15, half = r * 0.55;
+    ctx.moveTo(a.x + cos * (r - 3), a.y + sin * (r - 3));
+    ctx.lineTo(a.x + cos * back - sin * half, a.y + sin * back + cos * half);
+    ctx.lineTo(a.x + cos * back + sin * half, a.y + sin * back - cos * half);
+    ctx.closePath();
+    ctx.fillStyle = mark;
+    ctx.fill();
   }
-  ctx.restore();
+  if (gun && a.recoil > 0.45 && !calm.matches) {   // 총구 불꽃은 잠깐 번쩍이는 효과라 원 밖에 그립니다
+    shape(a.x + cos * (r + 12), a.y + sin * (r + 12), 14 * a.recoil, 4, a.angle, color.pale);
+  }
 }
 
 function drawEnemy(e) {
@@ -154,32 +142,37 @@ function drawEnemy(e) {
   }
   ctx.globalAlpha = e.down > 0 ? 0.5 : 1;     // 넘어진 적은 흐리게
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
-  drawActor(e, e.gait, 0, 0, body, color.pale, ROLES[e.role].gun);
+  drawActor(e, ENEMY.radius, 0, 0, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
+  // 총알의 진행선이 이 가운데 원을 지나가면 한 발에 쓰러집니다
+  if (lab.headshots) shape(e.x, e.y, PLAYER.headRadius, 0, 0, e.hurt > 0.4 ? color.mark : color.pale);
   ctx.globalAlpha = 1;
 }
 
 function draw() {
-  const k = world.scale * world.dpr, alive = over !== 'lost', size = player.roll > 0 ? 0.78 : 1;
+  const k = world.scale * world.dpr, alive = over !== 'lost';
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawFloor();
   pickups.forEach(drawPickup);
   for (const w of walls) drawWall(w, 10, 12, color.shade);
   for (const t of targets) extrude(t, 6, 16, color.shade);
-  for (const e of enemies) if (e.down <= 0) drawActor(e, e.gait, 9, 11, color.shade, null, ROLES[e.role].gun);
-  if (alive) drawActor(player, gait, 9, 11, color.shade, null, true, size);
-  for (const b of bullets) drawBullet(b, 9, 11, color.shade);
+  for (const e of enemies) if (e.down <= 0) drawActor(e, ENEMY.radius, 5, 6, color.shade);
+  if (alive) drawActor(player, PLAYER.radius, 5, 6, color.shade);
+  for (const b of bullets) drawBullet(b, 5, 6, color.shade);
   targets.forEach(drawTarget);
   for (const b of bullets) drawBullet(b, 0, 0, b.from === 'enemy' ? color.mark : color.hero);
   enemies.forEach(drawEnemy);
   if (alive) {
-    drawActor(player, gait, 0, 0, player.hurt > 0.4 ? color.mark : color.hero, color.face, true, size);
+    ctx.globalAlpha = player.roll > 0 ? 0.45 : 1;   // 구르는 동안은 맞지 않으므로 흐리게
+    drawActor(player, PLAYER.radius, 0, 0, player.hurt > 0.4 ? color.mark : color.hero, color.face);
+    ctx.globalAlpha = 1;
     ctx.lineCap = 'round';
-    if (player.push > 0) {                    // 밀치기: 앞으로 퍼지는 호
+    if (player.push > 0) {                    // 밀치기: 닿는 거리까지 퍼지는 호
+      const from = PLAYER.radius + 4;
       ctx.globalAlpha = player.push * 0.7;
       ctx.strokeStyle = color.pale;
       ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.arc(player.x, player.y, 34 + (1 - player.push) * (PLAYER.shoveReach - 34), player.angle - PLAYER.shoveArc, player.angle + PLAYER.shoveArc);
+      ctx.arc(player.x, player.y, from + (1 - player.push) * (PLAYER.shoveReach - from), player.angle - PLAYER.shoveArc, player.angle + PLAYER.shoveArc);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -187,7 +180,7 @@ function draw() {
       ctx.strokeStyle = color.gold;
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(player.x, player.y, 46, -TAU / 4, -TAU / 4 + TAU * (1 - player.reloading / PLAYER.reload));
+      ctx.arc(player.x, player.y, PLAYER.radius + 12, -TAU / 4, -TAU / 4 + TAU * (1 - player.reloading / PLAYER.reload));
       ctx.stroke();
     }
   }

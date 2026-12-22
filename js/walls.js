@@ -61,7 +61,7 @@ function buildNodes() {
 
 // goal로 곧장 갈 수 없으면, 거쳐 갈 길목 가운데 가장 덜 돌아가는 곳을 고릅니다.
 function waypoint(from, goal) {
-  const pad = ENEMY.radius - 8;
+  const pad = ENEMY.radius - 2;
   if (!walls.length || clearLine(from, goal, pad)) return goal;
   let best = goal, least = Infinity;
   for (const n of nodes) {
