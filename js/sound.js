@@ -43,6 +43,24 @@ function noise(duration, pitch, volume, kind = 'lowpass') {
   source.start(audio.currentTime, Math.random() * 0.5, duration);
 }
 
+// 바람 소리입니다. 잡음의 좁은 대역이 peak까지 올랐다가 내려가고, 음량도 부풀었다가 잦아듭니다.
+function gust(duration, peak, volume) {
+  if (!audio || muted || quiet) return;
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  const t = audio.currentTime, top = t + duration * 0.3;   // 가장 세게 들리는 순간
+  source.buffer = hiss;
+  filter.type = 'bandpass';
+  filter.Q.value = 1.6;
+  filter.frequency.setValueAtTime(peak * 0.35, t);
+  filter.frequency.exponentialRampToValueAtTime(peak, top);
+  filter.frequency.exponentialRampToValueAtTime(peak * 0.25, t + duration);
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, top);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  source.connect(filter).connect(gain).connect(master);
+  source.start(t, Math.random() * 0.5, duration);
+}
+
 // from에서 to로 미끄러지는 음입니다.
 function tone(from, to, duration, volume, wave = 'triangle', delay = 0) {
   if (!audio || muted || quiet) return;
@@ -72,7 +90,7 @@ const sound = {
   alert() { tone(520, 820, 0.12, 0.2, 'square'); },                                      // 적이 알아챔
   door() { noise(0.25, 300, 0.5); tone(130, 80, 0.3, 0.35); },                           // 증원이 들어옴
   pick() { tone(700, 1050, 0.09, 0.25); },                                               // 탄을 얻음
-  graze(close) { noise(0.16, 1400 + 1400 * close, 0.12 + 0.3 * close, 'bandpass'); tone(1100, 380, 0.13, 0.04 + 0.1 * close, 'sine'); },   // 투사체가 스쳐 지나감. 가까울수록 크고 날카롭습니다
+  graze(close) { gust(0.34 - 0.1 * close, 900 + 1500 * close, 0.25 + 0.55 * close); },   // 투사체가 스쳐 지나감. 가까울수록 짧고 크고 날카롭습니다
   clear() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 0.3, 'triangle', i * 0.11)); },   // 이김
 };
 
