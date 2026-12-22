@@ -72,6 +72,15 @@ function drawTarget(t) {
   shape(t.x, t.y, t.r * 0.14, 0, 0, color.pale);               // 한가운데의 점
 }
 
+// 엄폐물: 그려진 원이 곧 막는 범위입니다. 남은 체력은 머리 위의 점으로 보입니다.
+function drawCover(o) {
+  if (LOOK.halo) shape(o.x, o.y, COVER.radius + HALO_SIZE, 0, 0, HALO);
+  shape(o.x, o.y, COVER.radius, 0, 0, o.hurt > 0.4 ? color.pale : color.tile);
+  rim();
+  shape(o.x, o.y, COVER.radius * 0.5, 4, TAU / 8, color.line);   // 가운데의 네모로 적과 구별합니다
+  drawPips(o.x, o.y - COVER.radius - 17, o.hp, o.full);
+}
+
 function drawBullet(b, fill) {
   const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
   ctx.lineCap = 'round';
@@ -174,6 +183,7 @@ function draw() {
   }
   if (lab.dodge) drawDodgeUnder();
   targets.forEach(drawTarget);
+  covers.forEach(drawCover);
   for (const b of bullets) {
     if (b.r) shape(b.x, b.y, b.r, 0, 0, color.mark);   // 투사체 실험실: 충돌하는 원 그대로
     else drawBullet(b, b.homing ? '#17181c' : b.from === 'enemy' ? color.mark : color.hero);   // 유도 총알은 검은 테두리에 금색 심

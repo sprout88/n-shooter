@@ -7,7 +7,7 @@ const gait = { phase: 0, stride: 0, x: 0, y: 1 };   // 걷는 모습: 걸음 위
 const pilot = { x: 0, y: 0, strafe: 1, swap: 0, act: '', actFor: 0, view: null, last: null, shot: new Set() };   // 자동 조종이 정한 이동 방향, 지금 하는 일, 화면에 그릴 판단 근거
 const held = new Set();                       // 지금 누르고 있는 이동 키
 let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
-let targets = [], enemies = [], bullets = [], shards = [];
+let targets = [], enemies = [], covers = [], bullets = [], shards = [];
 let marks = [];                               // 바닥에 남은 싸움의 흔적. 그림일 뿐 판에는 영향이 없습니다
 let total = 0, shots = 0, hits = 0, clock = 0, resultTimer = 0;
 let over = '';                                // 판이 끝났으면 'won' 또는 'lost'
@@ -38,6 +38,8 @@ function newGame() {
   targets = scatterTargets();
   enemies = [];
   for (const [role, n] of Object.entries(composition())) for (let i = 0; i < n; i++) scatterEnemy(role);
+  covers = [];
+  if (lab.panel) for (let i = 0; i < SIM.cover; i++) scatterCover();
   bullets = [];
   shards = [];
   marks = [];
@@ -104,6 +106,20 @@ function makeEnemy(role, x, y) {
     side: rng() < 0.5 ? -1 : 1,       // 도는 방향
     gait: { phase: random(0, TAU), stride: 0, x: 0, y: 1 },
   };
+}
+
+// 엄폐물은 플레이어, 적, 다른 엄폐물과 겹치지 않는 무작위 자리에 놓습니다.
+// 벽이나 다른 엄폐물과의 사이는 몸 하나가 지나갈 만큼 띄워, 끼이는 틈이 생기지 않게 합니다.
+function scatterCover() {
+  const pass = ENEMY.radius * 2 + 6, edge = WALL + COVER.radius + pass;
+  for (let tries = 0; tries < 400; tries++) {
+    const spot = { x: random(edge, world.w - edge), y: random(edge, world.h - edge) };
+    if (dist(spot, player) < COVER.radius + PLAYER.radius + 30) continue;
+    if (enemies.some(e => dist(spot, e) < COVER.radius + ENEMY.radius + 10)) continue;
+    if (covers.some(o => dist(spot, o) < COVER.radius * 2 + pass)) continue;
+    covers.push({ ...spot, hp: COVER.hp, full: COVER.hp, hurt: 0 });
+    return;
+  }
 }
 
 // 처음부터 있는 적은 플레이어에게서 떨어진 자리에, 서로 겹치지 않게 놓습니다.

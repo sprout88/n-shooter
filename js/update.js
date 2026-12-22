@@ -21,6 +21,12 @@ function movePlayer(dt) {
       next.x += sx / gap * (need - gap);
       next.y += sy / gap * (need - gap);
     }
+    for (const o of covers) {                 // 엄폐물도 뚫고 지나갈 수 없습니다
+      const sx = next.x - o.x, sy = next.y - o.y, gap = Math.hypot(sx, sy) || 1, need = PLAYER.radius + COVER.radius;
+      if (gap >= need) continue;
+      next.x += sx / gap * (need - gap);
+      next.y += sy / gap * (need - gap);
+    }
     next.x = clamp(next.x, edge, world.w - edge);
     next.y = clamp(next.y, edge, world.h - edge);
   }
@@ -57,6 +63,7 @@ function update(dt) {
   if (player.reloading > 0 && (player.reloading -= dt) <= 0) finishReload();
 
   for (const e of enemies) moveEnemy(e, dt);
+  for (const o of covers) o.hurt = Math.max(0, o.hurt - dt * 5);
   if (lab.royale && !over) shrinkZone(dt);
 
   for (const b of bullets) {
@@ -78,7 +85,16 @@ function update(dt) {
       // 플레이어의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
       const enemy = enemies.find(e => (b.homing ? e === prey : mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
-      if (hitsWall(b)) {
+      const cover = !b.homing && covers.find(o => near(o, COVER.radius + radius));   // 유도 총알은 엄폐물도 지나칩니다
+      if (cover) {                            // 엄폐물은 누구의 총알이든 막고, 막은 만큼 닳습니다
+        b.dead = true;
+        cover.hurt = 1;
+        sound.wall();
+        if (--cover.hp <= 0) {
+          covers = covers.filter(o => o !== cover);
+          burst(cover.x, cover.y, b.angle, 14, 12, 0, ['tile', 'tile', 'line']);
+        } else burst(b.x, b.y, b.angle + Math.PI, 4, 6, 0, ['tile']);
+      } else if (hitsWall(b)) {
         b.dead = true;
         sound.wall();
         burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, [mine ? 'hero' : 'mark']);

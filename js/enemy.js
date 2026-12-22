@@ -90,6 +90,13 @@ function moveEnemy(e, dt) {
       e.y += sy / gap * (need - gap);
     }
   }
+  if (!still) for (const o of covers) {       // 엄폐물은 뚫고 지나갈 수 없습니다
+    const sx = e.x - o.x, sy = e.y - o.y, gap = Math.hypot(sx, sy) || 1, need = ENEMY.radius + COVER.radius;
+    if (gap < need) {
+      e.x += sx / gap * (need - gap);
+      e.y += sy / gap * (need - gap);
+    }
+  }
   const edge = WALL + ENEMY.radius;
   e.x = clamp(e.x, edge, world.w - edge);
   e.y = clamp(e.y, edge, world.h - edge);

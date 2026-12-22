@@ -44,9 +44,11 @@ const ROLES = {                               // range는 다가와서 멈추는
 const AUTO = { turn: 9 };                     // 신경망이 몸을 돌리는 속도. 규칙 기반 자동 조종은 곧바로 돌아봅니다
 const SIM = {                                 // 싸우는 방의 구성. 수동 조작, 두 규칙 기반, 진화 알고리즘이 함께 씁니다
   gunner: 0, rusher: 0, flanker: 0, sentry: 0, homer: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
+  cover: 0,                                   // 엄폐물의 수. 판마다 무작위 자리에 놓입니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
+const COVER = { radius: PLAYER.radius, hp: 4 };   // 엄폐물: 플레이어나 적과 같은 크기의 원. 총알을 hp발 막으면 부서집니다
 const ROYALE = { shrink: 40, rest: 110, hurtEvery: 1 };   // 배틀로얄: 구역이 다 줄어드는 시간(초), 다 줄어든 반지름, 구역 밖에서 체력이 1 깎이는 간격(초)
 const MOVED = { fight: 'manual', close: 'manual', horde: 'manual', sim: 'rule' };   // 예전 실험실의 주소가 이어지는 곳
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
