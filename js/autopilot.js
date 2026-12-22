@@ -1,15 +1,82 @@
 // 플레이어 자동 조종
 
-/* 자동 조종: 사람 대신 규칙이 플레이어를 움직입니다.
-   가장 위험한 적을 겨누고, 적과 날아오는 총알에서 멀어지며, 탄이 떨어지면 재장전합니다.
-   이번 걸음에 무엇을 보고 어떻게 정했는지는 pilot.view에 남겨, 화면에 그려 보일 수 있게 합니다. */
-function autopilot(dt) {
-  const foes = enemies;
+/* 규칙 기반 표적 고르기: 가장 가까운 적. 돌격형은 더 가까이 있는 셈 칩니다. */
+function nearestTarget() {
   let target = null, least = Infinity;
-  for (const e of foes) {                     // 가깝고 위험한 쪽부터
+  for (const e of enemies) {
     const score = dist(player, e) - (e.role === 'rusher' ? 120 : 0);
     if (score < least) { least = score; target = e; }
   }
+  return { target, scores: null };
+}
+
+/* 유틸리티 표적 고르기: 적마다 "지금 한 발을 쏘면 얼마나 이득인가"를 점수로 매겨 가장 높은 적을 쏩니다.
+     이득   = 그 한 발이 적에게서 빼앗는 행동 시간. 죽이면 통째로(UTIL.kill), 아니면 경직이 늘어나는 만큼
+     급함   = 그 적이 곧 쏘거나 칠수록, 가깝고 위험할수록 큽니다
+     비용   = 총구를 돌리는 데 드는 시간
+     관성   = 쏘던 적과 가까운 적에 얹는 값. 화력을 모아야 적의 수가 빨리 줄어듭니다
+   이미 날아가고 있는 내 총알도 셉니다. 그 총알로 죽을 적은 더 쏘지 않고,
+   곧 경직될 적은 경직이 풀릴 때까지 미뤄 두고 다른 적을 쏩니다. 그래서 여러 적을 번갈아 묶어 둡니다. */
+const UTIL = {
+  kill: 4,        // 죽이는 한 발의 값 (빼앗는 행동 시간, 초)
+  step: 1,        // 죽이지 못해도 죽음에 다가가는 값의 비중
+  rusher: 6,      // 돌격형의 위험도. 주먹은 총알과 달리 피하기 어렵습니다
+  near: 200,      // 총 든 적은 이 거리보다 멀수록 덜 위험하게 봅니다
+  soon: 0.3,      // 급함을 재는 바닥값 (초)
+  aim: 1,         // 총구 돌리는 시간의 비중
+  commit: 2,      // 쏘던 적을 계속 쏘는 값. 표적을 자주 바꾸면 돌리느라 덜 쏩니다
+  close: 3,       // 가까운 적일수록 더하는 값
+};
+function utilityTarget() {
+  const coming = new Map();                   // 적마다, 이미 날아가고 있는 내 총알의 수
+  for (const b of bullets) {
+    if (b.from === 'enemy') continue;
+    let first = null, least = Infinity;
+    for (const e of enemies) {
+      const rx = e.x - b.x, ry = e.y - b.y, along = (rx * b.vx + ry * b.vy) / b.speed;
+      if (along < 0 || along >= least || Math.abs(rx * b.vy - ry * b.vx) / b.speed > ENEMY.radius) continue;
+      least = along; first = e;
+    }
+    if (first) coming.set(first, (coming.get(first) ?? 0) + 1);
+  }
+
+  let target = null, best = -Infinity;
+  const scores = new Map();
+  for (const e of enemies) {
+    const role = ROLES[e.role], d = dist(player, e), hits = coming.get(e) ?? 0;
+    const hp = e.hp - hits;
+    if (hp <= 0) continue;                    // 날아가는 총알로 죽습니다
+    const flight = d / BULLET.speed;
+    const aim = Math.abs(wrap(Math.atan2(e.y - player.y, e.x - player.x) - player.angle)) / AUTO.turn;
+    const lands = Math.max(aim, player.fireWait, player.reloading) + flight;   // 지금 쏘기로 하면 맞는 때
+    const stun = Math.max(hits ? ENEMY.stagger : e.stun, 0);                   // 그때까지 남아 있을 경직
+    const acts = stun + (role.gun ? Math.max(e.cooldown, 0)
+      : Math.max(d - ENEMY.strikeReach, 0) / (role.speed * ENEMY.pace || 1) + 0.35);
+    let gain;
+    if (hp <= 1) gain = UTIL.kill;
+    else {
+      gain = ENEMY.stagger - Math.max(stun - lands, 0);                        // 경직이 새로 늘어나는 만큼
+      if (ENEMY.staggerReset && role.gun) gain += Math.max(role.fireEvery * ENEMY.fireScale - Math.max(e.cooldown, 0), 0);
+      gain += UTIL.kill / hp * UTIL.step;                                           // 죽음에 한 걸음 다가가는 값
+    }
+    const danger = role.gun ? Math.min(1, UTIL.near / d) : UTIL.rusher;
+    const score = gain * danger / (UTIL.soon + Math.max(acts - lands, 0)) - aim * UTIL.aim
+      + (e === pilot.last ? UTIL.commit : 0) + UTIL.close * 100 / Math.max(d - (role.gun ? 0 : 120), 40);
+    scores.set(e, score);
+    if (score > best) { best = score; target = e; }
+  }
+  target ??= nearestTarget().target;
+  pilot.last = target;
+  return { target, scores };
+}
+
+/* 자동 조종: 사람 대신 규칙이 플레이어를 움직입니다.
+   표적을 골라 겨누고, 적과 날아오는 총알에서 멀어지며, 탄이 떨어지면 재장전합니다.
+   표적 고르는 법만 실험실마다 다릅니다 (규칙 기반: 가장 가까운 적, 유틸리티: 점수가 가장 높은 적).
+   이번 걸음에 무엇을 보고 어떻게 정했는지는 pilot.view에 남겨, 화면에 그려 보일 수 있게 합니다. */
+function autopilot(dt) {
+  const foes = enemies;
+  const { target, scores } = lab.pilot === 'utility' ? utilityTarget() : nearestTarget();
 
   // 이동은 아래 힘들을 더한 방향입니다. 이름은 draw.js의 THINK와 짝을 이룹니다.
   const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0] };
@@ -58,5 +125,5 @@ function autopilot(dt) {
     }
   }
   if (limited() && (!player.ammo || (!target && player.ammo < PLAYER.magazine))) reload();
-  pilot.view = { target, forces, near, threats };
+  pilot.view = { target, forces, near, threats, scores };
 }

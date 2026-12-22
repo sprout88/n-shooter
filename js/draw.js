@@ -219,7 +219,10 @@ function arrow(x, y, dx, dy, width, fill) {
 }
 
 function drawThinking() {
-  const { target, forces, near, threats } = pilot.view, { x, y } = player;
+  const { target, forces, near, threats, scores } = pilot.view, { x, y } = player;
+
+  if (scores) for (const [e, score] of scores)   // 유틸리티: 적마다 매긴 점수
+    if (e.hp > 0) label(score.toFixed(1), e.x, e.y + ENEMY.radius + 16, e === target ? color.hero : color.line);
 
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 8]);
