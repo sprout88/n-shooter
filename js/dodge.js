@@ -11,6 +11,7 @@ const DODGE = {
   every: 1.6, windup: 0,                      // 발사 간격, 쏘기 전에 방향을 미리 보여 주는 예고 시간
   moveSpeed: 280, react: 0.2,                 // 피하는 쪽의 이동 속도와 반응 시간
   auto: true, think: true,                    // 자동 회피, 판단 보기
+  premove: false,                             // 자동 회피가 발사 박자를 읽고 쏘기 전에 미리 움직였다가 꺾기
 };
 const DODGE_KNOBS = [
   '투사체',
@@ -28,6 +29,7 @@ const DODGE_KNOBS = [
   { label: '이동 속도', obj: DODGE, key: 'moveSpeed', min: 100, max: 600, step: 10 },
   { label: '반응 시간 (초)', obj: DODGE, key: 'react', min: 0, max: 0.6, step: 0.01 },
   { label: '자동 회피', obj: DODGE, key: 'auto', live: true },
+  { label: '미리 움직이기', obj: DODGE, key: 'premove' },
   { label: '판단 보기', obj: DODGE, key: 'think', live: true },
 ];
 const TURRET_RADIUS = 16;
@@ -63,7 +65,7 @@ function setupDodge() {
   dodge.turrets = Array.from({ length: DODGE.turrets }, (_, i) =>
     ({ x: 0, y: 0, angle: 0, recoil: 0, timer: 0.8 + i * DODGE.every / DODGE.turrets, volley: null }));
   placeTurrets();
-  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, planAt: -1, stale: false, grazeAt: -1, px: player.x, py: player.y, vx: 0, vy: 0 });
+  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, planAt: -1, stale: false, grazeAt: -1, feint: null, px: player.x, py: player.y, vx: 0, vy: 0 });
   pilot.x = pilot.y = 0;
   showDodge();
 }
@@ -134,6 +136,7 @@ function lockAim(t) {
   const base = Math.atan2(at.y - t.y, at.x - t.x);
   const n = DODGE.volley, fan = DODGE.spread * Math.PI / 180;
   t.angle = base;
+  t.cueAt = clock;
   t.volley = {
     turret: t, cueAt: clock, fireAt: clock + DODGE.windup, fired: false, seen: false, hit: false, bullets: [],
     dirs: n === 1 ? [base] : Array.from({ length: n }, (_, i) => base + fan * (i / (n - 1) - 0.5)),
@@ -197,6 +200,7 @@ function dodgeUpdate(dt) {
    그런 후보가 없으면 중간에 방향을 한 번 꺾는 길까지 찾아봅니다.
    연사에서도 느려지지 않게 0.8초 앞까지만 보고, 투사체가 계속 오는 동안에는 0.1초마다 다시 세웁니다. */
 const SPOKES = 24, TURNS = 16;
+const FEINT = { lead: 0.25, late: 0.04, hold: 0.5 };   // 미리 움직이기: 쏘기 얼마 전에 걷기 시작하고, 쏜 뒤 얼마 만에 꺾고, 꺾은 뒤 얼마나 더 가는지
 const FORESIGHT = 0.8, RETHINK = 0.1, PLAN_BUDGET = 1.2e6;   // 내다보는 시간, 다시 세우는 간격, 한 번에 쓸 계산량
 const MOVES = [0.1, 0.2, 0.35, 0.55, 0.9];
 
@@ -290,6 +294,12 @@ function dodgePilot() {
     if (v.seen || clock < v.cueAt + DODGE.react) continue;
     v.seen = fresh = true;
   }
+  for (const t of dodge.turrets) {            // 포탑마다 쏘는 박자를 본 대로 외워 둡니다. 맞고 나서 알아채도 박자는 남습니다
+    if (t.cueAt === t.lastCue || clock < t.cueAt + DODGE.react) continue;
+    if (t.lastCue !== undefined) t.beat = t.cueAt - t.lastCue;
+    t.lastCue = t.cueAt;
+  }
+  if (fresh) dodge.feint = null;              // 본 뒤에는 속임 동작을 그만두고 보고 피합니다
   dodge.stale ||= fresh;
   const due = clock >= dodge.planAt + RETHINK;
   if (dodge.stale && due) planDodge(true);
@@ -303,10 +313,29 @@ function dodgePilot() {
     leg = dodge.plan?.legs.find(l => clock < l[2]);
   }
   if (leg) { [pilot.x, pilot.y] = leg; return; }
+  if (DODGE.premove && !coming && feint()) return;
   const d = dist(player, dodge.home);
   const back = !coming && d > 6;              // 다 지나갔으면 제자리로 돌아갑니다
   pilot.x = back ? (dodge.home.x - player.x) / d : 0;
   pilot.y = back ? (dodge.home.y - player.y) / d : 0;
+}
+
+/* 미리 움직이기: 보고 피하는 것이 아니라 포탑을 속입니다.
+   외운 박자로 다음 발사를 짐작해, 그 직전에 옆으로 걷기 시작하고 쏘는 순간에 반대로 꺾습니다.
+   예측 사격은 걷던 쪽 앞을 쏘고, 정조준은 떠난 자리를 쏩니다. 움직였으면 true를 돌려줍니다. */
+function feint() {
+  if (dodge.feint && clock >= dodge.feint.until) dodge.feint = null;
+  if (!dodge.feint) {
+    const due = dodge.turrets.filter(t => t.beat && clock >= t.lastCue + t.beat - FEINT.lead && clock < t.lastCue + t.beat)
+      .sort((a, b) => a.lastCue + a.beat - b.lastCue - b.beat)[0];
+    if (!due) return false;
+    const at = due.lastCue + due.beat, d = dist(due, player) || 1, side = rng() < 0.5 ? -1 : 1;   // 어느 쪽으로 걸을지는 읽히지 않게
+    dodge.feint = { x: -(player.y - due.y) / d * side, y: (player.x - due.x) / d * side, flipAt: at + FEINT.late, until: at + FEINT.late + FEINT.hold };
+  }
+  const way = clock < dodge.feint.flipAt ? 1 : -1;
+  pilot.x = dodge.feint.x * way;
+  pilot.y = dodge.feint.y * way;
+  return true;
 }
 
 // 자동 회피로 사격 1000번을 화면 없이 빠르게 돌려 피한 비율을 냅니다.
@@ -325,7 +354,8 @@ async function runDodgeBatch(shots) {
   batching = quiet = false;
   newGame();
   $('dodgeBatchResult').textContent = `자동 회피로 ${tries}번: ${dodged}번 피함 (${Math.round(dodged / tries * 100)}%)\n`
-    + (DODGE.volley === 1 && !DODGE.lead && DODGE.turrets === 1
+    + (DODGE.premove ? '미리 움직이기는 포탑을 속이는 것이라 한계 거리와 상관없습니다.'
+      : DODGE.volley === 1 && !DODGE.lead && DODGE.turrets === 1
       ? `이론: 거리 ${far}, 한계 거리 ${Math.round(zone)} → ${far < zone ? '못 피함' : '피함'}`
       : '여러 발이거나 예측 사격이면 한 발짜리 이론값과는 맞지 않습니다.');
 }
