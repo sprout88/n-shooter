@@ -31,7 +31,6 @@ function fire() {
   player.recoil = 1;
   sound.shot();
   shots++;
-  if (lab.stealth) for (const e of enemies) if (dist(e, player) < ENEMY.hearRange) rouse(e);   // 총소리를 듣습니다
   showScore();
 }
 

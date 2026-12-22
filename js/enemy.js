@@ -1,24 +1,6 @@
-// 적의 행동: 경계, 역할별 이동, 사격과 주먹
+// 적의 행동: 역할별 이동, 사격과 주먹
 
-// 적이 사수를 알아챕니다. 가까운 동료도 조금 뒤에 따라 알아챕니다.
-function rouse(e) {
-  if (e.alert) return;
-  e.alert = true;
-  e.cooldown = random(0.5, 1);
-  sound.alert();
-  for (const other of enemies) if (!other.alert && !other.wake && dist(other, e) < 260) other.wake = random(0.4, 0.8);
-}
-
-// 경계 전의 적은 제자리에서 두리번거리다가, 시야에 사수가 들어오면 알아챕니다.
-function idle(e, dt) {
-  e.angle = e.base + Math.sin(clock * 0.8 + e.sweep) * 0.9;
-  const d = dist(e, player);
-  const seen = d < 60 || (d < ENEMY.viewRange && clearLine(e, player, 2)
-    && Math.abs(wrap(Math.atan2(player.y - e.y, player.x - e.x) - e.angle)) < ENEMY.viewArc);
-  if (seen || (e.wake > 0 && (e.wake -= dt) <= 0)) rouse(e);
-}
-
-// 경계한 적의 행동입니다. 역할에 따라 다가오는 방식이 다르고, 총이 있으면 조준이 맞을 때 쏩니다.
+// 역할에 따라 다가오는 방식이 다르고, 총이 있으면 조준이 맞을 때 쏩니다.
 function act(e, dt) {
   const role = ROLES[e.role];
   const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
@@ -83,7 +65,7 @@ function moveEnemy(e, dt) {
   const fromX = e.x, fromY = e.y;
   e.recoil = Math.max(0, e.recoil - dt * 8);
   e.hurt = Math.max(0, e.hurt - dt * 5);
-  if (!over) e.alert ? act(e, dt) : idle(e, dt);
+  if (!over) act(e, dt);
 
   const still = ROLES[e.role].still;          // 고정된 적은 같은 고정된 적에게만 밀려납니다
   for (const other of [player, ...enemies]) { // 사수나 다른 적과 겹치면 밀려납니다

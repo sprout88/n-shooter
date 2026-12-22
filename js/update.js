@@ -144,7 +144,6 @@ function wound(e, angle) {
   if (--e.hp <= 0) { kill(e, angle); return; }
   sound.wound();
   burst(e.x, e.y, angle, 5, 8, 0, ['mark']);
-  rouse(e);
 }
 
 function kill(e, angle) {

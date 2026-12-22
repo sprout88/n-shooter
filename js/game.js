@@ -21,7 +21,7 @@ const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dod
 
 // 시뮬레이션 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
 const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry } : lab.enemies ?? {};
-const wallList = () => lab.panel ? (SIM.cover ? PILLARS : []) : lab.walls ?? [];
+const wallList = () => lab.panel && SIM.cover ? PILLARS : [];
 function waveList() {
   if (!lab.panel) return lab.waves ?? [];
   const spawn = Object.fromEntries(Object.entries(composition()).filter(([role]) => !ROLES[role].still)   // 고정된 적은 문으로 걸어 들어오지 않습니다
@@ -97,14 +97,12 @@ function scatterTargets() {
   return placed;
 }
 
-function makeEnemy(role, x, y, alert) {
-  const facing = alert ? Math.atan2(player.y - y, player.x - x) : random(0, TAU);
+function makeEnemy(role, x, y) {
   return {
-    role, x, y, angle: facing, base: facing, sweep: random(0, TAU),   // 경계 전에는 base를 중심으로 두리번거립니다
+    role, x, y, angle: Math.atan2(player.y - y, player.x - x),
     hp: ROLES[role].hp + ENEMY.toughness, recoil: 0, hurt: 0,
     cooldown: random(1, 2.2),                 // 나오자마자 쏘지 않도록 첫 발은 조금 기다립니다
     strike: 0.35,                             // 주먹을 치기까지 남은 시간
-    alert, wake: 0,                           // wake는 동료의 경계를 알아채기까지 남은 시간
     side: rng() < 0.5 ? -1 : 1,       // 도는 방향
     gait: { phase: random(0, TAU), stride: 0, x: 0, y: 1 },
   };
@@ -119,7 +117,7 @@ function scatterEnemy(role) {
     if (enemies.some(e => dist(spot, e) < ENEMY.radius * 2 + 20)) continue;
     if (targets.some(t => dist(spot, t) < t.r + ENEMY.radius + 10)) continue;
     if (walls.some(w => inWall(w, spot.x, spot.y, ENEMY.radius + 4))) continue;
-    enemies.push(makeEnemy(role, spot.x, spot.y, !lab.stealth));
+    enemies.push(makeEnemy(role, spot.x, spot.y));
     return;
   }
 }
@@ -133,7 +131,7 @@ function spawnWave(wave) {
       const along = random(-50, 50), deep = ENEMY.radius + 14 + random(0, 40);
       const e = makeEnemy(role,
         door.x + Math.cos(inward) * deep - Math.sin(inward) * along,
-        door.y + Math.sin(inward) * deep + Math.cos(inward) * along, true);
+        door.y + Math.sin(inward) * deep + Math.cos(inward) * along);
       e.cooldown = random(0.8, 1.6);
       enemies.push(e);
     }

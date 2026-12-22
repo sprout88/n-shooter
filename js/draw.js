@@ -173,7 +173,7 @@ function drawPaths() {
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 6]);
   for (const e of enemies) {
-    if (!e.alert || !e.path) continue;
+    if (!e.path) continue;
     const tone = e.role === 'flanker' ? color.side : color.mark;
     ctx.globalAlpha = 0.7;
     ctx.strokeStyle = tone;
@@ -188,14 +188,6 @@ function drawPaths() {
 }
 
 function drawEnemy(e) {
-  if (!e.alert) {                             // 경계 전의 시야를 옅게 보여 줍니다
-    ctx.globalAlpha = 0.1;
-    ctx.beginPath();
-    ctx.moveTo(e.x, e.y);
-    ctx.arc(e.x, e.y, ENEMY.viewRange, e.angle - ENEMY.viewArc, e.angle + ENEMY.viewArc);
-    ctx.fillStyle = color.mark;
-    ctx.fill();
-  }
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
   drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
   if (ROLES[e.role].still) shape(e.x, e.y, 7, 4, TAU / 8, e.hurt > 0.4 ? color.mark : color.pale);   // 고정된 적은 가운데에 네모 표시

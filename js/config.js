@@ -28,7 +28,6 @@ const ENEMY = {
   spread: 0.12, bulletSpeed: 520,             // 조준이 흔들리는 폭, 총알 속도(사수의 총알보다 느려서 보고 피할 수 있습니다)
   pace: 1, fireScale: 1, toughness: 0,        // 이동 속도 배율, 발사 간격 배율, 모든 적에게 더하는 체력
   strikeReach: 60, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
-  viewRange: 430, viewArc: 1, hearRange: 520, // 경계 전 적이 보는 거리, 좌우 시야각, 총소리를 듣는 거리
 };
 const ROLES = {                               // range는 다가와서 멈추는 거리, fireEvery는 발사 간격
   gunner: { speed: 120, hp: 2, range: 240, fireEvery: 1.6, gun: true },    // 총잡이: 거리를 두고 쏩니다
@@ -58,11 +57,9 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
      targets     고정 타겟 수, shapes는 번갈아 놓을 모양
      enemies     처음부터 있는 적. 역할별 수
      waves       증원. at초가 지나거나 적이 다 쓰러지면 문으로 들어옵니다
-     walls       엄폐물 배치
      ammo        탄창과 재장전
      friendlyFire 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
      pickups     쓰러진 적의 총에서 탄을 얻음. reserve는 처음 가진 여분 탄
-     stealth     적이 보거나 듣기 전에는 경계하지 않음
      panel       값 조절 패널과 자동 조종
      brain       신경망이 사수를 조종하고, 세대를 거치며 진화 */
 const LABS = [
@@ -73,8 +70,6 @@ const LABS = [
     enemies: { gunner: 2, rusher: 1, flanker: 1 },
     waves: [{ at: 8, spawn: { rusher: 2, flanker: 1 } }, { at: 18, spawn: { gunner: 2, rusher: 2 } }],
     note: '탄이 모자랍니다. 쓰러진 적의 총을 밟아 탄을 얻으세요. 적은 서로의 총알에도 맞습니다.' },
-  { id: 'cover', name: '엄폐', ammo: true, stealth: true, walls: PILLARS, enemies: { gunner: 4 },
-    note: '적은 보거나 총소리를 듣기 전에는 모릅니다.' },
   { id: 'sim', name: '시뮬레이션', ammo: true, friendlyFire: true, panel: true,
     note: '오른쪽 패널에서 값을 바꾸면 새 판이 시작됩니다.' },
   { id: 'evolve', name: '진화', brain: true,
