@@ -41,7 +41,7 @@ const ROLES = {                               // range는 다가와서 멈추는
   sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
   homer: { speed: 0, hp: 2, fireEvery: 2.2, gun: true, still: true, homing: true },   // 유도고정: 고정과 같지만 총알이 플레이어를 따라가 반드시 맞습니다
 };
-const AUTO = { turn: 9 };                     // 자동 조종과 신경망이 몸을 돌리는 속도
+const AUTO = { turn: 9 };                     // 신경망이 몸을 돌리는 속도. 규칙 기반 자동 조종은 곧바로 돌아봅니다
 const SIM = {                                 // 싸우는 방의 구성. 수동 조작, 두 규칙 기반, 진화 알고리즘이 함께 씁니다
   gunner: 0, rusher: 0, flanker: 0, sentry: 0, homer: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다

@@ -13,7 +13,6 @@ function nearestTarget() {
 /* 유틸리티 표적 고르기: 적마다 "지금 한 발을 쏘면 얼마나 이득인가"를 점수로 매겨 가장 높은 적을 쏩니다.
      이득   = 그 한 발이 적에게서 빼앗는 행동 시간. 죽이면 통째로(UTIL.kill), 아니면 경직이 늘어나는 만큼
      급함   = 그 적이 곧 쏘거나 칠수록, 가깝고 위험할수록 큽니다
-     비용   = 총구를 돌리는 데 드는 시간
      관성   = 쏘던 적과 가까운 적에 얹는 값. 화력을 모아야 적의 수가 빨리 줄어듭니다
    이미 날아가고 있는 내 총알도 셉니다. 그 총알로 죽을 적은 더 쏘지 않고,
    곧 경직될 적은 경직이 풀릴 때까지 미뤄 두고 다른 적을 쏩니다. 그래서 여러 적을 번갈아 묶어 둡니다. */
@@ -23,8 +22,7 @@ const UTIL = {
   rusher: 6,      // 돌격형의 위험도. 주먹은 총알과 달리 피하기 어렵습니다
   near: 200,      // 총 든 적은 이 거리보다 멀수록 덜 위험하게 봅니다
   soon: 0.3,      // 급함을 재는 바닥값 (초)
-  aim: 1,         // 총구 돌리는 시간의 비중
-  commit: 2,      // 쏘던 적을 계속 쏘는 값. 표적을 자주 바꾸면 돌리느라 덜 쏩니다
+  commit: 2,      // 쏘던 적을 계속 쏘는 값. 화력을 모아야 적의 수가 빨리 줄어듭니다
   close: 3,       // 가까운 적일수록 더하는 값
 };
 function utilityTarget() {
@@ -47,8 +45,7 @@ function utilityTarget() {
     const hp = e.hp - hits;
     if (hp <= 0) continue;                    // 날아가는 총알로 죽습니다
     const flight = d / BULLET.speed;
-    const aim = Math.abs(wrap(Math.atan2(e.y - player.y, e.x - player.x) - player.angle)) / AUTO.turn;
-    const lands = Math.max(aim, player.fireWait, player.reloading) + flight;   // 지금 쏘기로 하면 맞는 때
+    const lands = Math.max(player.fireWait, player.reloading) + flight;   // 지금 쏘기로 하면 맞는 때
     const stun = Math.max(hits ? ENEMY.stagger : e.stun, 0);                   // 그때까지 남아 있을 경직
     const acts = stun + (role.gun ? Math.max(e.cooldown, 0)
       : Math.max(d - ENEMY.strikeReach, 0) / (role.speed * ENEMY.pace || 1) + 0.35);
@@ -60,7 +57,7 @@ function utilityTarget() {
       gain += UTIL.kill / hp * UTIL.step;                                           // 죽음에 한 걸음 다가가는 값
     }
     const danger = role.gun ? Math.min(1, UTIL.near / d) : UTIL.rusher;
-    const score = gain * danger / (UTIL.soon + Math.max(acts - lands, 0)) - aim * UTIL.aim
+    const score = gain * danger / (UTIL.soon + Math.max(acts - lands, 0))
       + (e === pilot.last ? UTIL.commit : 0) + UTIL.close * 100 / Math.max(d - (role.gun ? 0 : 120), 40);
     scores.set(e, score);
     if (score > best) { best = score; target = e; }
@@ -117,9 +114,8 @@ function autopilot(dt) {
   if ((pilot.actFor -= dt) <= 0) pilot.act = player.reloading > 0 ? '재장전' : target ? '조준' : '대기';
 
   if (target) {
-    const turn = wrap(Math.atan2(target.y - player.y, target.x - player.x) - player.angle);
-    player.angle += clamp(turn, -AUTO.turn * dt, AUTO.turn * dt);
-    if (Math.abs(turn) < 0.05 && player.fireWait <= 0 && player.reloading <= 0) {
+    player.angle = Math.atan2(target.y - player.y, target.x - player.x);   // 마우스로 겨누는 사람처럼 곧바로 돌아봅니다
+    if (player.fireWait <= 0 && player.reloading <= 0) {
       if (!limited() || player.ammo) say('발사');
       fire();
     }
