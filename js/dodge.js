@@ -90,19 +90,30 @@ function deadSpeed(d) {
   return wait > 0 ? Math.max(0, (room - dodgeNeed()) / wait) : room > dodgeNeed() ? Infinity : 0;
 }
 
+// 읽을거리는 줄 수가 정해진 표로 보여 줍니다. 값이 바뀌어도 줄이 늘지 않아 아래의 조절 칸이 움직이지 않습니다.
+const READOUT = Object.fromEntries([
+  ['need', '비켜야 할 거리'], ['far', '포탑까지'], ['flight', '날아오는 시간'], ['zone', '한계 거리'],
+  ['limit', '못 피하는 탄속'], ['verdict', '이론'], ['tally', '피함'],
+].map(([key, name]) => {
+  const row = document.createElement('div'), label = document.createElement('span'), value = document.createElement('b');
+  label.textContent = name;
+  row.append(label, value);
+  $('dodgeTheory').append(row);
+  return [key, value];
+}));
+
 function showDodge() {
   if (quiet) return;
   const d = Math.min(...dodge.turrets.map(t => dist(t, player))), zone = deadZone(), limit = deadSpeed(d);
-  const need = dodgeNeed(), flight = Math.max(0, d - muzzleGap() - need) / DODGE.speed;
-  const text = `옆으로 ${need}만큼 비켜야 합니다.\n`
-    + `가장 가까운 포탑까지 ${Math.round(d)}: 날아오는 데 ${flight.toFixed(2)}초`
-    + `${DODGE.windup ? `, 예고 ${DODGE.windup.toFixed(2)}초` : ''}, 반응에 ${DODGE.react.toFixed(2)}초.\n`
-    + (zone ? `한계 거리 ${Math.round(zone)}: ${d < zone ? '지금은 그보다 가까워서 보고 피할 수 없습니다.' : '지금은 그보다 멀어서 보고 피할 수 있습니다.'}`
-      : '이 설정에서는 어느 거리에서든 피할 수 있습니다.')
-    + (limit < Infinity ? `\n이 거리에서는 탄속 ${Math.round(limit)}부터 못 피합니다.` : '\n이 거리에서는 탄속이 아무리 빨라도 피합니다.');
-  if ($('dodgeTheory').textContent !== text) $('dodgeTheory').textContent = text;
-  const tally = dodge.tries ? `${dodge.tries}번 중 ${dodge.dodged}번 피함 (${Math.round(dodge.dodged / dodge.tries * 100)}%)` : '아직 끝난 사격이 없습니다.';
-  if ($('dodgeTally').textContent !== tally) $('dodgeTally').textContent = tally;
+  const flight = Math.max(0, d - muzzleGap() - dodgeNeed()) / DODGE.speed;
+  const text = {
+    need: dodgeNeed(), far: Math.round(d), flight: `${flight.toFixed(2)}초`,
+    zone: zone ? Math.round(zone) : '없음',
+    limit: limit < Infinity ? `${Math.round(limit)}부터` : '없음',
+    verdict: d < zone ? '보고 못 피함' : '보고 피할 수 있음',
+    tally: dodge.tries ? `${dodge.dodged}/${dodge.tries} (${Math.round(dodge.dodged / dodge.tries * 100)}%)` : '-',
+  };
+  for (const key in text) if (READOUT[key].textContent !== String(text[key])) READOUT[key].textContent = text[key];
   $('left').textContent = `${dodge.dodged}/${dodge.tries}`;
 }
 

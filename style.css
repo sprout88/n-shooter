@@ -47,8 +47,8 @@ main{display:flex;flex:1;min-height:260px}
 .side button{min-height:36px;padding:0 14px;font-size:15px;background:var(--tile)}
 .side button:hover{background:var(--gold)}
 #tally,#dodgeBatchResult{margin-top:10px;min-height:3em;white-space:pre-line}
-#dodgeTheory{min-height:6em;white-space:pre-line}
-#dodgeTally{margin-top:6px}
+#dodgeTheory div{display:flex;justify-content:space-between;gap:8px;height:24px;line-height:24px;white-space:nowrap;overflow:hidden}
+#dodgeTheory b{font-weight:400;font-variant-numeric:tabular-nums}
 #brainPanel{width:350px}
 #brainPanel .row{margin-top:10px}
 #brainPanel p{margin-top:6px}
