@@ -51,26 +51,41 @@ function clearLine(a, b, pad) {
 }
 
 // 엄폐물 모서리 바깥의 길목들입니다. 길이 막혔을 때 이 점들을 거쳐 돌아갑니다.
+// links[a][b]는 길목 a에서 b로 곧장 갈 수 있을 때의 거리입니다.
+const PATH_PAD = ENEMY.radius - 2;            // 길을 볼 때 엄폐물을 몸 너비만큼 부풀립니다
+let links = [];
 function buildNodes() {
   const gap = ENEMY.radius + 6, edge = WALL + ENEMY.radius;
   nodes = walls.flatMap(w => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) =>
     ({ x: w.x + sx * (w.w / 2 + gap), y: w.y + sy * (w.h / 2 + gap) })))
     .filter(n => n.x > edge && n.y > edge && n.x < world.w - edge && n.y < world.h - edge
       && !walls.some(w => inWall(w, n.x, n.y, ENEMY.radius - 2)));
+  links = nodes.map(a => nodes.map(b => a !== b && clearLine(a, b, PATH_PAD) ? dist(a, b) : Infinity));
 }
 
-// goal로 곧장 갈 수 없으면, 거쳐 갈 길목 가운데 가장 덜 돌아가는 곳을 고릅니다.
+// goal로 곧장 갈 수 없으면, 길목들을 거치는 가장 짧은 길의 첫 길목을 돌려줍니다.
+// 눈앞의 길목 하나만 보고 고르면 두 길목 사이를 오가며 갇히므로, 끝까지의 길을 따져 봅니다.
 function waypoint(from, goal) {
-  const pad = ENEMY.radius - 2;
-  if (!walls.length || clearLine(from, goal, pad)) return goal;
-  let best = goal, least = Infinity;
-  for (const n of nodes) {
-    const near = dist(from, n);
-    if (near < 14 || !clearLine(from, n, pad)) continue;
-    const cost = near + dist(n, goal) + (clearLine(n, goal, pad) ? 0 : 400);
-    if (cost < least) { least = cost; best = n; }
+  if (!walls.length || clearLine(from, goal, PATH_PAD)) return goal;
+  const cost = nodes.map(n => clearLine(from, n, PATH_PAD) ? dist(from, n) : Infinity);
+  const first = nodes.map((_, i) => i), done = nodes.map(() => false);
+  for (;;) {                                  // 가까운 길목부터 차례로 확정해 나갑니다
+    let u = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && cost[i] < Infinity && (u < 0 || cost[i] < cost[u])) u = i;
+    if (u < 0) break;
+    done[u] = true;
+    for (let v = 0; v < nodes.length; v++) {
+      if (cost[u] + links[u][v] >= cost[v]) continue;
+      cost[v] = cost[u] + links[u][v];
+      first[v] = first[u];
+    }
   }
-  return best;
+  let best = -1, least = Infinity;
+  nodes.forEach((n, i) => {                   // goal이 보이는 길목을 우선하고, 없으면 가장 가까이 가는 길목으로
+    const total = cost[i] + dist(n, goal) + (clearLine(n, goal, PATH_PAD) ? 0 : 5000);
+    if (total < least) { least = total; best = i; }
+  });
+  return best < 0 ? goal : nodes[first[best]];
 }
 
 // 점 p에서 선분 ab까지의 거리입니다.
