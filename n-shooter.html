@@ -101,6 +101,7 @@ main{position:relative;flex:1;min-height:260px}
   /* ───────── 상태 ───────── */
   const world = { w: SHORT_SIDE, h: SHORT_SIDE, scale: 1, dpr: 1 };
   const player = { x: SHORT_SIDE / 2, y: SHORT_SIDE / 2, angle: -Math.PI / 2, recoil: 0 };
+  const gait = { phase: 0, stride: 0, x: 0, y: 1 };   // 걷는 모습: 걸음 위상, 보폭(0~1), 가는 방향
   const held = new Set();                       // 지금 누르고 있는 이동 키
   let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
   let targets = [], bullets = [], shards = [];
@@ -236,8 +237,21 @@ main{position:relative;flex:1;min-height:260px}
     aim();
   }
 
+  // 움직인 거리만큼 걸음을 진행합니다. 멈추면 보폭이 줄어 발이 몸 아래로 들어갑니다.
+  function walk(dx, dy, dt) {
+    const d = Math.hypot(dx, dy), moving = d > 0.01;
+    if (moving) {
+      gait.x = dx / d;
+      gait.y = dy / d;
+      gait.phase += d / 26;
+    }
+    gait.stride += ((moving && !calm.matches ? 1 : 0) - gait.stride) * Math.min(1, dt * 8);
+  }
+
   function update(dt) {
+    const fromX = player.x, fromY = player.y;
     movePlayer(dt);
+    walk(player.x - fromX, player.y - fromY, dt);
     player.recoil = Math.max(0, player.recoil - dt * 8);
 
     for (const b of bullets) {
@@ -379,9 +393,19 @@ main{position:relative;flex:1;min-height:260px}
     ctx.stroke();
   }
 
-  // 위에서 본 사수입니다. 어깨는 타원, 총은 사각형, 머리와 손은 원입니다.
+  // 위에서 본 사수입니다. 어깨는 타원, 총은 사각형, 머리와 손은 원, 발은 작은 타원입니다.
   function drawPlayer(dx, dy, fill, detail) {
     const kick = calm.matches ? 0 : player.recoil * 9;
+    if (gait.stride > 0.01) {                   // 발은 가는 방향으로 번갈아 내딛고, 몸보다 먼저 그려 몸 아래에 깔립니다
+      for (const side of [-1, 1]) {
+        const along = Math.sin(gait.phase) * side * gait.stride * 23, across = side * 11;
+        ctx.beginPath();
+        ctx.ellipse(player.x + dx + gait.x * along - gait.y * across, player.y + dy + gait.y * along + gait.x * across,
+          10, 6, Math.atan2(gait.y, gait.x), 0, TAU);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+    }
     ctx.save();
     ctx.translate(player.x + dx, player.y + dy);
     ctx.rotate(player.angle);
