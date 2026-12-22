@@ -1,0 +1,97 @@
+// 시뮬레이션 실험실의 값 조절 패널과 몰아서 돌리기
+
+/* ───────── 값 조절 패널 ─────────
+   시뮬레이션 실험실에서만 보입니다. 여기서 바꾼 값은 다른 실험실에 영향을 주지 않습니다.
+   live가 붙은 값은 판을 새로 시작하지 않고 바로 반영됩니다. */
+const TUNABLES = [
+  '적 구성',
+  { label: '총잡이', obj: SIM, key: 'gunner', min: 0, max: 8, step: 1 },
+  { label: '돌격', obj: SIM, key: 'rusher', min: 0, max: 8, step: 1 },
+  { label: '우회', obj: SIM, key: 'flanker', min: 0, max: 8, step: 1 },
+  { label: '증원 횟수', obj: SIM, key: 'waves', min: 0, max: 5, step: 1 },
+  { label: '엄폐물', obj: SIM, key: 'cover' },
+  '적',
+  { label: '추가 체력', obj: ENEMY, key: 'toughness', min: 0, max: 5, step: 1 },
+  { label: '이동 속도 배율', obj: ENEMY, key: 'pace', min: 0.4, max: 2, step: 0.1 },
+  { label: '발사 간격 배율', obj: ENEMY, key: 'fireScale', min: 0.3, max: 3, step: 0.1 },
+  { label: '조준 흔들림', obj: ENEMY, key: 'spread', min: 0, max: 0.5, step: 0.01 },
+  { label: '회전 속도', obj: ENEMY, key: 'turn', min: 1, max: 10, step: 0.5 },
+  { label: '총알 속도', obj: ENEMY, key: 'bulletSpeed', min: 200, max: 1200, step: 20 },
+  '사수',
+  { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
+  { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
+  { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
+  { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 500, step: 10 },
+  '자동 조종',
+  { label: '자동 조종', obj: AUTO, key: 'on', live: true },
+  { label: '조준 오차', obj: AUTO, key: 'error', min: 0, max: 0.3, step: 0.01, live: true },
+  { label: '발사 간격', obj: AUTO, key: 'fireEvery', min: 0.1, max: 1, step: 0.05, live: true },
+  { label: '재생 속도', obj: SIM, key: 'speed', min: 0.25, max: 4, step: 0.25, live: true },
+];
+
+for (const t of TUNABLES) {
+  if (typeof t === 'string') {
+    const h = document.createElement('h3');
+    h.textContent = t;
+    $('knobs').append(h);
+    continue;
+  }
+  t.initial = t.value = t.obj[t.key];
+  const toggle = typeof t.initial === 'boolean';
+  const row = document.createElement('label'), name = document.createElement('span');
+  t.input = document.createElement('input');
+  t.output = document.createElement('output');
+  name.textContent = t.label;
+  t.input.type = toggle ? 'checkbox' : 'range';
+  if (!toggle) Object.assign(t.input, { min: t.min, max: t.max, step: t.step });
+  row.append(name, ...(toggle ? [] : [t.output]), t.input);
+  $('knobs').append(row);
+  t.input.addEventListener('input', () => {
+    t.value = t.obj[t.key] = toggle ? t.input.checked : Number(t.input.value);
+    t.output.textContent = t.value;
+  });
+  t.input.addEventListener('change', () => { if (!t.live) newGame(); });
+}
+
+// 패널이 있는 실험실에서는 패널 값을, 다른 실험실에서는 원래 값을 씁니다.
+function applyTuning(tuned) {
+  for (const t of TUNABLES) {
+    if (typeof t === 'string') continue;
+    t.obj[t.key] = tuned ? t.value : t.initial;
+    if (typeof t.initial === 'boolean') t.input.checked = t.value; else t.input.value = t.value;
+    t.output.textContent = t.value;
+  }
+}
+
+$('defaults').addEventListener('click', () => {
+  for (const t of TUNABLES) if (typeof t !== 'string') t.value = t.initial;
+  applyTuning(true);
+  newGame();
+});
+
+// 자동 조종으로 여러 판을 화면 없이 빠르게 돌려 결과를 모읍니다.
+async function runBatch(rounds) {
+  if (batching) return;
+  batching = quiet = true;
+  clearTimeout(resultTimer);
+  $('result').hidden = true;
+  const sum = { won: 0, lost: 0, draw: 0, time: 0, hp: 0, shots: 0, hits: 0 };
+  for (let i = 0; i < rounds; i++) {
+    newGame();
+    while (!over && clock < 120) update(1 / 60);   // 2분 안에 끝나지 않으면 무승부로 칩니다
+    sum[over || 'draw']++;
+    sum.time += clock;
+    sum.hp += Math.max(0, player.hp);
+    sum.shots += shots;
+    sum.hits += hits;
+    if (i % 10 === 9) {                       // 화면이 멈추지 않게 가끔 숨을 돌립니다
+      $('tally').textContent = `돌리는 중… ${i + 1}/${rounds}`;
+      await new Promise(done => setTimeout(done));
+    }
+  }
+  batching = quiet = false;
+  newGame();
+  $('tally').textContent = `${rounds}판: 승 ${sum.won} · 패 ${sum.lost}${sum.draw ? ` · 무 ${sum.draw}` : ''} (승률 ${Math.round(sum.won / rounds * 100)}%)\n`
+    + `평균 ${(sum.time / rounds).toFixed(1)}초 · 남은 체력 ${(sum.hp / rounds).toFixed(1)} · 명중률 ${sum.shots ? Math.round(sum.hits / sum.shots * 100) : 0}%`;
+}
+$('batch').addEventListener('click', () => runBatch(100));
