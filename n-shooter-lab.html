@@ -39,7 +39,7 @@ h1,dd{font-size:clamp(32px,4.6vw,46px);line-height:1.05}
 dl{display:flex;gap:26px}
 dl div{display:flex;align-items:baseline;gap:8px}
 dd{min-width:1.1em}
-#restart{margin-left:auto}
+#sound{margin-left:auto}
 </style>
 <header>
   <div>
@@ -50,6 +50,7 @@ dd{min-width:1.1em}
     <div><dt>남은 타겟</dt><dd id="left"></dd></div>
     <div><dt>발사</dt><dd id="shots"></dd></div>
   </dl>
+  <button id="sound"><span id="soundText"></span><span class="mouse"> (M)</span></button>
   <button id="restart">다시 시작<span class="mouse"> (R)</span></button>
 </header>
 
@@ -177,7 +178,81 @@ main{position:relative;flex:1;min-height:260px}
   function showResult() {
     $('summary').textContent = `${shots}발 발사, 명중률 ${Math.round(total / shots * 100)}%`;
     $('result').hidden = false;
+    sound.clear();
   }
+
+  /* ───────── 소리 ─────────
+     음원 파일 없이 Web Audio로 그때그때 만들어 냅니다.
+     브라우저는 첫 클릭이나 키 입력 뒤에야 소리를 허용하므로, 그때 wakeAudio로 준비합니다. */
+  const SOUND_KEY = 'n-shooter-lab.muted';
+  const VOLUME = 0.5;                           // 전체 음량 (0~1)
+  let audio = null, master = null, hiss = null, muted = false;
+  try { muted = localStorage.getItem(SOUND_KEY) === '1'; } catch {}
+
+  function wakeAudio() {
+    if (!audio) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audio = new Ctx();
+      master = audio.createGain();
+      master.gain.value = muted ? 0 : VOLUME;
+      master.connect(audio.destination);
+      hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);   // 1초짜리 잡음
+      const data = hiss.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (audio.state === 'suspended') audio.resume();
+  }
+
+  // volume에서 시작해 duration초 동안 잦아드는 음량 조절기입니다.
+  function fade(volume, duration, delay) {
+    const gain = audio.createGain(), t = audio.currentTime + delay;
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    gain.connect(master);
+    return gain;
+  }
+
+  // 걸러 낸 잡음입니다. 총소리와 부서지는 소리의 거친 부분을 맡습니다.
+  function noise(duration, pitch, volume, kind = 'lowpass') {
+    if (!audio || muted) return;
+    const source = audio.createBufferSource(), filter = audio.createBiquadFilter();
+    source.buffer = hiss;
+    filter.type = kind;
+    filter.frequency.value = pitch;
+    source.connect(filter).connect(fade(volume, duration, 0));
+    source.start(audio.currentTime, Math.random() * 0.5, duration);
+  }
+
+  // from에서 to로 미끄러지는 음입니다.
+  function tone(from, to, duration, volume, wave = 'triangle', delay = 0) {
+    if (!audio || muted) return;
+    const osc = audio.createOscillator(), t = audio.currentTime + delay;
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+    osc.connect(fade(volume, duration, delay));
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  const sound = {
+    shot() { noise(0.14, 2200, 0.7); tone(180, 50, 0.12, 0.5); },                          // 발사
+    hit() { noise(0.22, 1200, 0.5, 'bandpass'); tone(640, 160, 0.16, 0.3, 'square'); },    // 타겟이 부서짐
+    wall() { noise(0.05, 3500, 0.2, 'highpass'); },                                        // 총알이 벽에 맞음
+    clear() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 0.3, 'triangle', i * 0.11)); },   // 모두 맞힘
+  };
+
+  function setMuted(on) {
+    muted = on;
+    if (master) master.gain.value = on ? 0 : VOLUME;
+    try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch {}
+    $('soundText').textContent = on ? '소리 꺼짐' : '소리 켜짐';
+  }
+  setMuted(muted);
+  $('sound').addEventListener('click', () => setMuted(!muted));
+  addEventListener('pointerdown', wakeAudio, true);
+  addEventListener('keydown', wakeAudio, true);
 
   /* ───────── 입력 ───────── */
   function aimAt(e) {
@@ -202,6 +277,7 @@ main{position:relative;flex:1;min-height:260px}
       vx: cos * BULLET.speed, vy: sin * BULLET.speed, angle: player.angle,
     });
     player.recoil = 1;
+    sound.shot();
     shots++;
     showScore();
   }
@@ -215,6 +291,7 @@ main{position:relative;flex:1;min-height:260px}
   addEventListener('keydown', e => {            // e.code라서 한글 입력 상태에서도 동작합니다
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyR') newGame();
+    if (e.code === 'KeyM') setMuted(!muted);
     const pick = LABS[/^Digit[1-9]$/.test(e.code) ? e.code.slice(5) - 1 : -1];   // 숫자 키로 실험실을 고릅니다
     if (pick) openLab(pick.id);
     if (e.code in MOVE_KEYS) held.add(e.code);
@@ -302,6 +379,7 @@ main{position:relative;flex:1;min-height:260px}
           removeTarget(hit, b.angle);
         } else if (hitsWall(b)) {
           b.dead = true;
+          sound.wall();
           burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, ['hero']);
         }
       }
@@ -321,6 +399,7 @@ main{position:relative;flex:1;min-height:260px}
 
   function removeTarget(t, angle) {
     targets = targets.filter(other => other !== t);
+    sound.hit();
     burst(t.x, t.y, angle, 16, t.r * 0.4, t.sides, ['mark', 'mark', 'pale']);
     showScore();
     if (!targets.length) resultTimer = setTimeout(showResult, 600);
