@@ -81,11 +81,11 @@ function update(dt) {
       b.y += b.vy * dt / steps;
       const near = (o, r) => Math.hypot(b.x - o.x, b.y - o.y) < r;
       const mine = b.from === 'player';
-      const target = !b.homing && targets.find(t => surfaceDistance(t, b.x, b.y) < radius);   // 유도 총알은 플레이어 말고는 아무것에도 막히지 않습니다
+      const target = !b.homing && targets.find(t => surfaceDistance(t, b.x, b.y) < radius);   // 유도 총알은 더미와 다른 적을 지나칩니다 (엄폐물과 벽에는 막힙니다)
       // 플레이어의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
       const enemy = enemies.find(e => (b.homing ? e === prey : mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
-      const cover = !b.homing && covers.find(o => near(o, COVER.radius + radius));   // 유도 총알은 엄폐물도 지나칩니다
+      const cover = covers.find(o => near(o, COVER.radius + radius));   // 유도 총알도 엄폐물에는 막힙니다
       if (cover) {                            // 엄폐물은 누구의 총알이든 막고, 막은 만큼 닳습니다
         b.dead = true;
         cover.hurt = 1;
