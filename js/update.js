@@ -41,7 +41,7 @@ function walk(g, dx, dy, dt, audible) {
 
 function update(dt) {
   clock += dt;
-  if (piloted() && !over) autopilot(dt);
+  if (piloted() && !over) lab.brain ? think(dt) : autopilot(dt);
   const fromX = player.x, fromY = player.y;
   if (over !== 'lost') movePlayer(dt);
   walk(gait, player.x - fromX, player.y - fromY, dt, true);
@@ -120,11 +120,16 @@ function update(dt) {
   shards = shards.filter(s => s.life > 0);
 }
 
+// 판이 끝나면 조금 뒤에 결과 창을 띄웁니다. 진화 실험실에서는 결과 창 없이 바로 다음 판으로 넘어갑니다.
+function endGame(delay) {
+  if (!quiet) resultTimer = setTimeout(lab.brain ? newGame : showResult, delay);
+}
+
 // 상대가 있던 판에서 타겟과 적, 남은 증원이 모두 사라지면 이깁니다.
 function checkClear() {
   if (over || !total || targets.length || enemies.length || pending.length) return;
   over = 'won';
-  if (!quiet) resultTimer = setTimeout(showResult, 600);
+  endGame(600);
 }
 
 function removeTarget(t, angle) {
@@ -170,7 +175,7 @@ function hurtPlayer(angle) {
   over = 'lost';
   sound.fall();
   burst(player.x, player.y, angle, 18, 13, 0, ['hero', 'hero', 'face']);
-  if (!quiet) resultTimer = setTimeout(showResult, 800);
+  endGame(800);
 }
 
 function burst(x, y, angle, count, size, sides, colors) {

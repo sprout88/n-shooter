@@ -194,6 +194,7 @@ function draw() {
   for (const w of walls) drawWall(w, 0, 0, color.tile);
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
   if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
+  if (lab.brain) drawNet();
 }
 
 /* ───────── 자동 조종의 판단 보기 ─────────

@@ -3,7 +3,8 @@
 const $ = id => document.getElementById(id);
 const canvas = $('arena'), ctx = canvas.getContext('2d');
 const TAU = Math.PI * 2;
-const random = (min, max) => min + Math.random() * (max - min);
+let rng = Math.random;                        // 게임 속 난수의 출처. 진화 실험실은 씨앗이 있는 난수로 바꿔 같은 판을 되풀이합니다
+const random = (min, max) => min + rng() * (max - min);
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wrap = a => a - Math.round(a / TAU) * TAU;          // 각도 차이를 -π~π로 접습니다
@@ -68,7 +69,8 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
      friendlyFire 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
      pickups     쓰러진 적의 총에서 탄을 얻음. reserve는 처음 가진 여분 탄
      stealth     적이 보거나 듣기 전에는 경계하지 않음
-     panel       값 조절 패널과 자동 조종 */
+     panel       값 조절 패널과 자동 조종
+     brain       신경망이 사수를 조종하고, 세대를 거치며 진화 */
 const FULL = { ammo: true, headshots: true, stagger: true, melee: true, grab: true };
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
@@ -85,4 +87,7 @@ const LABS = [
     note: '적은 보거나 총소리를 듣기 전에는 모릅니다. 모르는 적은 밀치기 한 번에 조용히 쓰러집니다.' },
   { id: 'sim', name: '시뮬레이션', ...FULL, roll: true, friendlyFire: true, panel: true,
     note: '오른쪽 패널에서 값을 바꾸면 새 판이 시작됩니다.' },
+  { id: 'evolve', name: '진화', headshots: true, stagger: true, melee: true, roll: true, brain: true,
+    enemies: { gunner: 3, rusher: 3, flanker: 1 }, waves: [{ at: 10, spawn: { gunner: 1, rusher: 2 } }],
+    note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
 ];

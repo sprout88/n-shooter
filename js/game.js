@@ -16,7 +16,7 @@ let lab = LABS[0];                            // 지금 열려 있는 실험실
 const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
 const pendingCount = () => pending.reduce((n, w) => n + count(w.spawn), 0);
 const combat = () => !!(lab.panel || lab.enemies);
-const piloted = () => quiet || (lab.panel && AUTO.on);
+const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on);
 
 // 시뮬레이션 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
 const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker } : lab.enemies ?? {};
@@ -55,6 +55,7 @@ function newGame() {
 
 // 실험실을 바꾸고 새 판을 시작합니다. 주소 끝에 적어 두어 새로고침해도 같은 실험실이 열립니다.
 function openLab(id, fresh = true) {
+  stopEvolving();
   lab = LABS.find(l => l.id === id) ?? LABS[0];
   for (const b of $('labs').children) b.setAttribute('aria-pressed', b.dataset.lab === lab.id);
   try { history.replaceState(null, '', '#' + lab.id); } catch {}
@@ -63,9 +64,10 @@ function openLab(id, fresh = true) {
   if (lab.melee) keys.push('F 밀치기');
   if (lab.grab) keys.push('E 붙잡기');
   if (lab.roll) keys.push('Space 구르기');
-  $('keys').textContent = keys.join(' · ') + '.';
+  $('keys').textContent = lab.brain ? '신경망이 사수를 조종합니다.' : keys.join(' · ') + '.';
   $('note').textContent = lab.note ?? '';
   $('panel').hidden = !lab.panel;
+  $('brainPanel').hidden = !lab.brain;
   applyTuning(!!lab.panel);
   if (fresh) newGame();
 }
@@ -101,7 +103,7 @@ function makeEnemy(role, x, y, alert) {
     cooldown: random(1, 2.2),                 // 나오자마자 쏘지 않도록 첫 발은 조금 기다립니다
     strike: 0.35, stun: 0, down: 0, held: 0, kx: 0, ky: 0,   // 주먹 준비, 비틀거림, 넘어짐, 붙잡힘의 남은 시간과 밀려나는 속도
     alert, wake: 0,                           // wake는 동료의 경계를 알아채기까지 남은 시간
-    side: Math.random() < 0.5 ? -1 : 1,       // 도는 방향
+    side: rng() < 0.5 ? -1 : 1,       // 도는 방향
     gait: { phase: random(0, TAU), stride: 0, x: 0, y: 1 },
   };
 }
@@ -122,7 +124,7 @@ function scatterEnemy(role) {
 
 // 증원은 문 하나로 몰려 들어옵니다.
 function spawnWave(wave) {
-  const door = doors[Math.floor(Math.random() * doors.length)];
+  const door = doors[Math.floor(rng() * doors.length)];
   const inward = Math.atan2(world.h / 2 - door.y, world.w / 2 - door.x);
   for (const [role, n] of Object.entries(wave.spawn)) {
     for (let i = 0; i < n; i++) {

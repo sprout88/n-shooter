@@ -39,7 +39,7 @@ function autopilot(dt) {
     clamp((margin - (player.x - WALL)) / margin, 0, 1) - clamp((margin - (world.w - WALL - player.x)) / margin, 0, 1),
     clamp((margin - (player.y - WALL)) / margin, 0, 1) - clamp((margin - (world.h - WALL - player.y)) / margin, 0, 1));
   if (target) {                               // 겨눈 적 둘레를 옆걸음으로 돕니다
-    if ((pilot.swap -= dt) <= 0) { pilot.strafe = Math.random() < 0.5 ? -1 : 1; pilot.swap = random(0.8, 2); }
+    if ((pilot.swap -= dt) <= 0) { pilot.strafe = rng() < 0.5 ? -1 : 1; pilot.swap = random(0.8, 2); }
     const d = dist(player, target) || 1;
     push('strafe', -(target.y - player.y) / d * pilot.strafe * 0.6, (target.x - player.x) / d * pilot.strafe * 0.6);
   } else if (foes.length) {                   // 보이는 적이 없으면 가장 가까운 적을 찾아갑니다

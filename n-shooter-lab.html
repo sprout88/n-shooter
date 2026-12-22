@@ -38,10 +38,22 @@
     <button id="again">한 판 더</button>
   </section>
   </div>
-  <aside id="panel" aria-label="값 조절" hidden>
+  <aside id="panel" class="side" aria-label="값 조절" hidden>
     <div id="knobs"></div>
     <div class="row"><button id="batch">100판 돌리기</button><button id="defaults">기본값</button></div>
     <p id="tally" role="status"></p>
+  </aside>
+  <aside id="brainPanel" class="side" aria-label="진화" hidden>
+    <div class="row"><button id="evolve">진화 시작</button><button id="reset">처음부터</button></div>
+    <label><span>세대마다 1등의 한 판 보기</span><input type="checkbox" id="demo" checked></label>
+    <p id="evolveStatus" role="status"></p>
+    <h3>세대별 점수</h3>
+    <p class="legend"><i style="background:#338ced"></i>최고 <i style="background:#e76624"></i>평균</p>
+    <canvas id="chart" aria-label="세대별 최고 점수와 평균 점수의 꺾은선 그래프"></canvas>
+    <p id="chartRead"></p>
+    <h3>신경망</h3>
+    <canvas id="net" aria-label="사수를 조종하는 신경망. 왼쪽이 입력, 오른쪽이 출력입니다."></canvas>
+    <p class="hint">왼쪽은 보는 것, 오른쪽은 하는 것입니다. 파랑은 양수, 빨강은 음수이고, 지금 신호가 많이 흐르는 연결일수록 진합니다.</p>
   </aside>
 </main>
 
@@ -56,6 +68,7 @@
 <script src="js/autopilot.js"></script>
 <script src="js/update.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/brain.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/main.js"></script>
 </body>
