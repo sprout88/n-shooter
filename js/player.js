@@ -17,6 +17,7 @@ function aim() {
 
 function fire() {
   if (over || lab.dodge) return;              // 판이 끝난 뒤에는 쏘지 않습니다. 투사체 실험실에서는 피하기만 합니다
+  if (player.fireWait > 0) return;            // 연사 간격이 지나기 전에는 누가 조종하든 쏠 수 없습니다
   if (limited()) {
     if (player.reloading > 0) return;
     if (!player.ammo) { sound.empty(); reload(); return; }
@@ -28,6 +29,7 @@ function fire() {
     vx: cos * BULLET.speed, vy: sin * BULLET.speed, angle: player.angle,
     speed: BULLET.speed, from: 'player',
   });
+  player.fireWait = PLAYER.fireEvery;
   player.recoil = 1;
   sound.shot();
   shots++;

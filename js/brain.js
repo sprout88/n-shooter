@@ -105,7 +105,6 @@ function think(dt) {
   player.angle += turn * AUTO.turn * dt;
   if (shoot > 0 && player.fireWait <= 0) {
     fire();
-    player.fireWait = AUTO.fireEvery;
   }
 }
 

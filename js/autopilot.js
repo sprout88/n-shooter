@@ -55,7 +55,6 @@ function autopilot(dt) {
     if (Math.abs(turn) < 0.05 && player.fireWait <= 0 && player.reloading <= 0) {
       if (!limited() || player.ammo) say('발사');
       fire();
-      player.fireWait = AUTO.fireEvery;
     }
   }
   if (limited() && (!player.ammo || (!target && player.ammo < PLAYER.magazine))) reload();

@@ -21,7 +21,6 @@ const TUNABLES = [
   { label: '서로의 총알에 맞음', obj: SIM, key: 'friendly' },
   '자동 조종',
   { label: '자동 조종', obj: AUTO, key: 'on', live: true },
-  { label: '발사 간격', obj: AUTO, key: 'fireEvery', min: 0.1, max: 1, step: 0.05, live: true },
   { label: '생각 보기', obj: SIM, key: 'think', live: true },
   { label: '재생 속도', obj: SIM, key: 'speed', min: 0.25, max: 4, step: 0.25, live: true },
 ];
@@ -73,6 +72,7 @@ const PLAYER_KNOBS = [
   { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
   { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 600, step: 10 },
   { label: '탄속', obj: BULLET, key: 'speed', min: 200, max: 2000, step: 50 },
+  { label: '연사 간격 (초)', obj: PLAYER, key: 'fireEvery', min: 0, max: 1, step: 0.05 },
   { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
   { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
   { label: '탄창 무한', obj: PLAYER, key: 'endless' },
