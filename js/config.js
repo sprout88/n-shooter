@@ -41,32 +41,33 @@ const ROLES = {                               // range는 다가와서 멈추는
   sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
   homer: { speed: 0, hp: 2, fireEvery: 2.2, gun: true, still: true, homing: true },   // 유도고정: 고정과 같지만 총알이 플레이어를 따라가 반드시 맞습니다
 };
-const AUTO = { on: false, turn: 9 };          // 자동 조종: 회전 속도
-const SIM = {                                 // 교전 실험실의 구성
+const AUTO = { turn: 9 };                     // 자동 조종과 신경망이 몸을 돌리는 속도
+const SIM = {                                 // 싸우는 방의 구성. 수동 조작, 규칙 기반, 진화 알고리즘이 함께 씁니다
   gunner: 0, rusher: 0, flanker: 0, sentry: 0, homer: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
-const MOVED = { close: 'fight', horde: 'fight', sim: 'fight' };   // 합쳐진 예전 실험실의 주소
+const MOVED = { fight: 'manual', close: 'manual', horde: 'manual', sim: 'rule' };   // 예전 실험실의 주소가 이어지는 곳
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
 };
 const SHAPES = [{ sides: 0, r: ENEMY.radius }];   // 더미의 모양. 적과 같은 크기의 원입니다 (sides는 변의 수, 0이면 원)
 
 /* ───────── 실험실 ─────────
-   실험실마다 다른 상황을 차려 둡니다. 여기에 항목을 더하면 화면 위쪽에 탭이 생깁니다.
+   여기에 항목을 더하면 화면 위쪽에 탭이 생깁니다. panel이 붙은 것들은 같은 방에서 싸우고, 누가 플레이어를 조종하는지만 다릅니다.
      id          주소 끝(#id)에 쓰입니다
      targets     고정 더미 수
-     panel       적의 수와 능력을 고르는 값 조절 패널과 자동 조종. 적 구성은 SIM을 따릅니다
-     enemies     패널이 없는 실험실에서 처음부터 있는 적. 역할별 수
-     brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화
-     dodge       포탑이 쏘는 투사체를 피하기만 함 */
+     panel       오른쪽 패널에서 적의 수와 능력을 고릅니다. 적 구성은 SIM을 따릅니다
+     pilot       정해 둔 규칙이 플레이어를 조종합니다 (js/autopilot.js)
+     brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화합니다
+     dodge       포탑이 쏘는 투사체를 피하기만 합니다 */
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
-  { id: 'fight', name: '교전', panel: true,
-    note: '오른쪽 패널에서 적의 수를 올리면 판이 시작됩니다.' },
-  { id: 'evolve', name: '진화', brain: true,
-    enemies: { gunner: 3, rusher: 3, flanker: 1 },
+  { id: 'manual', name: '수동 조작', panel: true,
+    note: '직접 조종합니다. 오른쪽 패널에서 적의 수를 올리면 판이 시작됩니다.' },
+  { id: 'rule', name: '규칙 기반', panel: true, pilot: 'rule',
+    note: '정해 둔 규칙이 조종합니다: 가장 가까운 적부터 쏘고, 적과 총알에서 멀어집니다.' },
+  { id: 'evolve', name: '진화 알고리즘', panel: true, brain: true,
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
   { id: 'dodge', name: '투사체', dodge: true,
     note: '포탑이 쏘는 투사체를 보고 피할 수 있는지 봅니다. 점선 원 안에서는 반응해서는 못 피합니다.' },

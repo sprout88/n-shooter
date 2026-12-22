@@ -31,7 +31,7 @@ function frame(now) {
   const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
   last = now;
   if (!batching) {                            // 몰아서 돌리는 동안에는 화면 쪽 반복을 쉽니다
-    let left = dt * (lab.panel ? SIM.speed : lab.brain && brain.running ? 2 : 1);   // 진화 중의 시연은 2배속
+    let left = dt * (lab.brain && brain.running ? 2 : lab.panel ? SIM.speed : 1);   // 진화 중의 시연은 2배속
     while (left > 1e-6) {                     // 빠르게 재생할 때도 한 걸음이 너무 커지지 않게 나눕니다
       const step = Math.min(left, 1 / 30);
       update(step);

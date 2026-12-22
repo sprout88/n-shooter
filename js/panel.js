@@ -1,7 +1,7 @@
-// 교전 실험실의 값 조절 패널과 몰아서 돌리기
+// 싸우는 방의 값 조절 패널과 몰아서 돌리기
 
 /* ───────── 값 조절 패널 ─────────
-   교전 실험실에서만 보입니다. 여기서 바꾼 값은 다른 실험실에 영향을 주지 않습니다.
+   수동 조작, 규칙 기반, 진화 알고리즘에서 보이고, 셋이 같은 값을 씁니다.
    live가 붙은 값은 판을 새로 시작하지 않고 바로 반영됩니다. */
 const TUNABLES = [
   '적 구성',
@@ -20,8 +20,7 @@ const TUNABLES = [
   { label: '경직 뒤 발사 대기 초기화', obj: ENEMY, key: 'staggerReset' },
   '규칙',
   { label: '서로의 총알에 맞음', obj: SIM, key: 'friendly' },
-  '자동 조종',
-  { label: '자동 조종', obj: AUTO, key: 'on', live: true },
+  '보기',
   { label: '생각 보기', obj: SIM, key: 'think', live: true },
   { label: '재생 속도', obj: SIM, key: 'speed', min: 0.25, max: 4, step: 0.25, live: true },
 ];

@@ -171,7 +171,7 @@ function draw() {
     }
   }
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
-  if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
+  if (alive && !over && lab.pilot && SIM.think && pilot.view) drawThinking();
   if (lab.dodge) drawDodgeOver();
   if (lab.brain) drawNet();
 }

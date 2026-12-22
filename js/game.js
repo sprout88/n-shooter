@@ -15,13 +15,13 @@ let quiet = false, batching = false;          // 여러 판을 몰아서 돌리�
 let lab = LABS[0];                            // 지금 열려 있는 실험실
 
 const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
-const combat = () => !!(lab.panel || lab.enemies);
+const combat = () => !!lab.panel;
 const friendly = () => !!lab.panel && SIM.friendly;
 const limited = () => !PLAYER.endless;        // 탄창을 쓰는지. 왼쪽 패널의 '탄창 무한'이 꺼져 있을 때입니다
-const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
+const piloted = () => quiet || !!lab.brain || !!lab.pilot || (lab.dodge && DODGE.auto);
 
-// 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
-const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry, homer: SIM.homer } : lab.enemies ?? {};
+// 싸우는 방의 적 구성은 오른쪽 패널의 값을 따릅니다.
+const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry, homer: SIM.homer } : {};
 
 function newGame() {
   clearTimeout(resultTimer);
@@ -54,6 +54,7 @@ function openLab(id, fresh = true) {
   try { history.replaceState(null, '', '#' + lab.id); } catch {}
   $('note').textContent = lab.note ?? '';
   $('panel').hidden = !lab.panel;
+  $('batchRow').hidden = $('tally').hidden = !lab.pilot;   // 몰아서 돌리기는 규칙이 조종하는 실험실에서만
   $('brainPanel').hidden = !lab.brain;
   $('dodgePanel').hidden = !lab.dodge;
   applyTuning(!!lab.panel);
@@ -112,7 +113,7 @@ function showScore() {
   $('hpBox').hidden = !combat();
   $('hp').textContent = Math.max(0, player.hp);
   const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사', ...(limited() ? ['R 재장전'] : [])];
-  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
+  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : lab.pilot ? '규칙이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
   $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 더미';
