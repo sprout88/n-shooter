@@ -110,15 +110,17 @@ function drawBullet(b, fill) {
   ctx.stroke();
 }
 
-function drawActor(a, r, fill, mark, gun = true) {
+// pull은 총을 뒤로 당긴 정도(0~1)입니다. 당겨도 총은 몸의 원 안에 있습니다.
+function drawActor(a, r, fill, mark, gun = true, pull = 0) {
   if (LOOK.halo) shape(a.x, a.y, r + HALO_SIZE, 0, 0, HALO);
   shape(a.x, a.y, r, 0, 0, fill);
   rim();
   const cos = Math.cos(a.angle), sin = Math.sin(a.angle);
   ctx.beginPath();
   if (gun) {
-    ctx.moveTo(a.x + cos * 4, a.y + sin * 4);
-    ctx.lineTo(a.x + cos * (r - 1), a.y + sin * (r - 1));
+    const back = pull * 11;
+    ctx.moveTo(a.x + cos * (4 - back), a.y + sin * (4 - back));
+    ctx.lineTo(a.x + cos * (r - 1 - back), a.y + sin * (r - 1 - back));
     ctx.lineCap = 'butt';
     ctx.lineWidth = 7;
     ctx.strokeStyle = mark;
@@ -171,7 +173,9 @@ function drawPaths() {
 
 function drawEnemy(e) {
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
-  drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
+  // 쏘기 직전에는 총을 점점 뒤로 당기고, 쏘는 순간 제자리로 튀어나옵니다
+  const pull = ROLES[e.role].gun && e.cooldown < ENEMY.tell ? 1 - Math.max(0, e.cooldown) / ENEMY.tell : 0;
+  drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun, pull);
   if (ROLES[e.role].still) shape(e.x, e.y, 7, 4, TAU / 8, e.hurt > 0.4 ? color.mark : color.pale);   // 고정된 적은 가운데에 네모 표시
   if (e.stun > 0) {                           // 경직: 남은 시간만큼 줄어드는 고리
     ctx.strokeStyle = color.pale;

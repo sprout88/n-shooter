@@ -39,7 +39,7 @@ function act(e, dt) {
   e.angle += clamp(turn, -ENEMY.turn * dt, ENEMY.turn * dt);
 
   if (role.gun) {
-    e.cooldown = sight && !blocked ? e.cooldown - dt : Math.max(e.cooldown - dt, 0.3);
+    e.cooldown = sight && !blocked ? e.cooldown - dt : Math.max(e.cooldown - dt, ENEMY.tell);   // 쏠 수 없는 동안에는 예고 직전에서 기다립니다
     if (e.cooldown <= 0 && Math.abs(turn) < 0.2) {
       const a = e.angle + random(-ENEMY.spread, ENEMY.spread);
       bullets.push({
