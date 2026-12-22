@@ -9,7 +9,6 @@ const TUNABLES = [
   { label: '돌격', obj: SIM, key: 'rusher', min: 0, max: 8, step: 1 },
   { label: '우회', obj: SIM, key: 'flanker', min: 0, max: 8, step: 1 },
   { label: '고정', obj: SIM, key: 'sentry', min: 0, max: 8, step: 1 },
-  { label: '엄폐물', obj: SIM, key: 'cover' },
   '적',
   { label: '추가 체력', obj: ENEMY, key: 'toughness', min: 0, max: 5, step: 1 },
   { label: '이동 속도 배율', obj: ENEMY, key: 'pace', min: 0.4, max: 2, step: 0.1 },

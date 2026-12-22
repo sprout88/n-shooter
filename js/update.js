@@ -15,7 +15,6 @@ function movePlayer(dt) {
       next.x += nx / n * depth;
       next.y += ny / n * depth;
     }
-    pushOutWalls(next, PLAYER.radius);
     for (const e of enemies) {                // 적의 몸은 뚫고 지나갈 수 없습니다
       const sx = next.x - e.x, sy = next.y - e.y, gap = Math.hypot(sx, sy) || 1, need = PLAYER.radius + ENEMY.radius;
       if (gap >= need) continue;
@@ -71,7 +70,7 @@ function update(dt) {
       // 사수의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
       const enemy = enemies.find(e => (mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
-      if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, radius))) {
+      if (hitsWall(b)) {
         b.dead = true;
         sound.wall();
         burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, [mine ? 'hero' : 'mark']);

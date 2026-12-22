@@ -4,9 +4,8 @@
 function act(e, dt) {
   const role = ROLES[e.role];
   const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
-  const sight = clearLine(e, player, 3);
   // 아군이 사선을 막고 있으면 쏘지 않고 옆으로 비켜섭니다
-  const blocked = role.gun && friendly() && sight
+  const blocked = role.gun && friendly()
     && enemies.some(o => o !== e && dist(o, e) < d && segmentDistance(o, e, player) < 26);
 
   let goal = player, want = 1;                // want: 1 다가감, -1 물러남, 0 제자리
@@ -20,13 +19,11 @@ function act(e, dt) {
     };
     if (dist(e, goal) < 12) want = 0;
   } else if (role.gun) {
-    if (sight) want = d > role.range ? 1 : d < role.range * 0.6 ? -1 : 0;
+    want = d > role.range ? 1 : d < role.range * 0.6 ? -1 : 0;
   } else if (d < ENEMY.radius + PLAYER.radius + 8) {
     want = 0;
   }
-  e.path = want > 0 ? route(e, goal) : null;  // 보기 설정의 '경로'가 이것을 그립니다
-  const via = e.path ? e.path[0] : goal;
-  let mx = (via.x - e.x) * want, my = (via.y - e.y) * want;
+  let mx = (goal.x - e.x) * want, my = (goal.y - e.y) * want;
   if (blocked) { mx = -dy * e.side; my = dx * e.side; }
   const m = Math.hypot(mx, my);
   if (m > 0.01) {
@@ -35,11 +32,11 @@ function act(e, dt) {
   }
 
   // 사수가 보이면 사수를, 안 보이면 가는 쪽을 바라봅니다
-  const turn = wrap((sight || m <= 0.01 ? Math.atan2(dy, dx) : Math.atan2(my, mx)) - e.angle);
+  const turn = wrap(Math.atan2(dy, dx) - e.angle);
   e.angle += clamp(turn, -ENEMY.turn * dt, ENEMY.turn * dt);
 
   if (role.gun) {
-    e.cooldown = sight && !blocked ? e.cooldown - dt : Math.max(e.cooldown - dt, ENEMY.tell);   // 쏠 수 없는 동안에는 예고 직전에서 기다립니다
+    e.cooldown = !blocked ? e.cooldown - dt : Math.max(e.cooldown - dt, ENEMY.tell);   // 쏠 수 없는 동안에는 예고 직전에서 기다립니다
     if (e.cooldown <= 0 && Math.abs(turn) < 0.2) {
       const a = e.angle + random(-ENEMY.spread, ENEMY.spread);
       bullets.push({
@@ -79,7 +76,6 @@ function moveEnemy(e, dt) {
       e.y += sy / gap * (need - gap);
     }
   }
-  pushOutWalls(e, ENEMY.radius);
   const edge = WALL + ENEMY.radius;
   e.x = clamp(e.x, edge, world.w - edge);
   e.y = clamp(e.y, edge, world.h - edge);

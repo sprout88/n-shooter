@@ -7,7 +7,7 @@ const gait = { phase: 0, stride: 0, x: 0, y: 1 };   // 걷는 모습: 걸음 위
 const pilot = { x: 0, y: 0, jitter: 0, strafe: 1, swap: 0, act: '', actFor: 0, view: null };   // 자동 조종이 정한 이동 방향과 조준 오차, 지금 하는 일, 화면에 그릴 판단 근거
 const held = new Set();                       // 지금 누르고 있는 이동 키
 let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
-let targets = [], enemies = [], bullets = [], shards = [], walls = [], nodes = [];
+let targets = [], enemies = [], bullets = [], shards = [];
 let marks = [];                               // 바닥에 남은 싸움의 흔적. 그림일 뿐 판에는 영향이 없습니다
 let total = 0, shots = 0, hits = 0, clock = 0, resultTimer = 0;
 let over = '';                                // 판이 끝났으면 'won' 또는 'lost'
@@ -22,7 +22,6 @@ const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dod
 
 // 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
 const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry } : lab.enemies ?? {};
-const wallList = () => lab.panel && SIM.cover ? PILLARS : [];
 
 function newGame() {
   clearTimeout(resultTimer);
@@ -32,8 +31,6 @@ function newGame() {
     fireWait: 0,
   });
   aim();
-  walls = wallList().map(([fx, fy, w, h]) => ({ x: fx * world.w, y: fy * world.h, w, h }));
-  buildNodes();
   targets = scatterTargets();
   enemies = [];
   for (const [role, n] of Object.entries(composition())) for (let i = 0; i < n; i++) scatterEnemy(role);
@@ -97,7 +94,7 @@ function makeEnemy(role, x, y) {
   };
 }
 
-// 처음부터 있는 적은 사수에게서 떨어진 자리에, 서로와 엄폐물에 겹치지 않게 놓습니다.
+// 처음부터 있는 적은 사수에게서 떨어진 자리에, 서로 겹치지 않게 놓습니다.
 function scatterEnemy(role) {
   const edge = WALL + ENEMY.radius + 6;
   for (let tries = 0; tries < 400; tries++) {
@@ -105,7 +102,6 @@ function scatterEnemy(role) {
     if (dist(spot, player) < ENEMY.spawnDistance) continue;
     if (enemies.some(e => dist(spot, e) < ENEMY.radius * 2 + 20)) continue;
     if (targets.some(t => dist(spot, t) < t.r + ENEMY.radius + 10)) continue;
-    if (walls.some(w => inWall(w, spot.x, spot.y, ENEMY.radius + 4))) continue;
     enemies.push(makeEnemy(role, spot.x, spot.y));
     return;
   }

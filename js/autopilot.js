@@ -6,20 +6,19 @@
 function autopilot(dt) {
   const foes = enemies;
   let target = null, least = Infinity;
-  for (const e of foes) {                     // 보이는 적 가운데 가깝고 위험한 쪽부터
-    if (!clearLine(player, e, 2)) continue;
+  for (const e of foes) {                     // 가깝고 위험한 쪽부터
     const score = dist(player, e) - (e.role === 'rusher' ? 120 : 0);
     if (score < least) { least = score; target = e; }
   }
 
   // 이동은 아래 힘들을 더한 방향입니다. 이름은 draw.js의 THINK와 짝을 이룹니다.
-  const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0], seek: [0, 0] };
+  const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0] };
   const push = (name, x, y) => { forces[name][0] += x; forces[name][1] += y; };
   const near = [], threats = [];
 
-  for (const e of foes) {                     // 보이는 가까운 적에게서 멀어집니다. 안 보이는 적까지 피하면 숨은 적을 찾아가지 못합니다
+  for (const e of foes) {                     // 가까운 적에게서 멀어집니다
     const d = dist(player, e) || 1, reach = e.role === 'rusher' ? 260 : 170;
-    if (d >= reach || !clearLine(player, e, 2)) continue;
+    if (d >= reach) continue;
     near.push([e, reach]);
     push('foes', (player.x - e.x) / d * (reach - d) / reach * 2, (player.y - e.y) / d * (reach - d) / reach * 2);
   }
@@ -40,10 +39,6 @@ function autopilot(dt) {
     if ((pilot.swap -= dt) <= 0) { pilot.strafe = rng() < 0.5 ? -1 : 1; pilot.swap = random(0.8, 2); }
     const d = dist(player, target) || 1;
     push('strafe', -(target.y - player.y) / d * pilot.strafe * 0.6, (target.x - player.x) / d * pilot.strafe * 0.6);
-  } else if (foes.length) {                   // 보이는 적이 없으면 가장 가까운 적을 찾아갑니다
-    const hidden = foes.reduce((a, b) => dist(player, a) < dist(player, b) ? a : b), via = waypoint(player, hidden);
-    const d = dist(player, via) || 1;
-    push('seek', (via.x - player.x) / d, (via.y - player.y) / d);
   }
   const mx = Object.values(forces).reduce((n, f) => n + f[0], 0), my = Object.values(forces).reduce((n, f) => n + f[1], 0);
   const m = Math.hypot(mx, my);
@@ -52,7 +47,7 @@ function autopilot(dt) {
 
   // 방금 한 행동은 잠깐 남겨 두고, 그 뒤에는 지금 하고 있는 일을 적습니다.
   const say = text => { pilot.act = text; pilot.actFor = 0.3; };
-  if ((pilot.actFor -= dt) <= 0) pilot.act = player.reloading > 0 ? '재장전' : target ? '조준' : foes.length ? '적 찾는 중' : '대기';
+  if ((pilot.actFor -= dt) <= 0) pilot.act = player.reloading > 0 ? '재장전' : target ? '조준' : '대기';
 
   if (target) {
     const turn = wrap(Math.atan2(target.y - player.y, target.x - player.x) + pilot.jitter - player.angle);

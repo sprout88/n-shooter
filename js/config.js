@@ -40,7 +40,7 @@ const ROLES = {                               // range는 다가와서 멈추는
 };
 const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
 const SIM = {                                 // 교전 실험실의 구성
-  gunner: 3, rusher: 2, flanker: 1, sentry: 0, cover: true,
+  gunner: 3, rusher: 2, flanker: 1, sentry: 0,
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
@@ -53,9 +53,6 @@ const SHAPES = [                              // sides는 변의 수, 0이면 �
   { sides: 3, r: 42 },
   { sides: 4, r: 38 },
   { sides: 6, r: 34 },
-];
-const PILLARS = [                             // 엄폐물: [가로 비율, 세로 비율, 너비, 높이]
-  [0.27, 0.28, 90, 90], [0.73, 0.28, 40, 150], [0.27, 0.72, 150, 40], [0.73, 0.72, 90, 90],
 ];
 
 /* ───────── 실험실 ─────────

@@ -63,18 +63,6 @@ function drawFloor() {
   ctx.strokeRect(WALL, WALL, w - WALL * 2, h - WALL * 2);
 }
 
-function drawWall(w) {
-  if (LOOK.halo) {
-    ctx.fillStyle = HALO;
-    ctx.fillRect(w.x - w.w / 2 - HALO_SIZE, w.y - w.h / 2 - HALO_SIZE, w.w + HALO_SIZE * 2, w.h + HALO_SIZE * 2);
-  }
-  ctx.beginPath();
-  ctx.rect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h);
-  ctx.fillStyle = color.tile;
-  ctx.fill();
-  rim();
-}
-
 function drawTarget(t) {
   if (LOOK.halo) shape(t.x, t.y, t.r + HALO_SIZE, t.sides, t.angle, HALO);
   shape(t.x, t.y, t.r, t.sides, t.angle, color.mark);   // 몸 전체가 한 가지 색이고, 이 모양이 곧 맞는 범위입니다
@@ -133,38 +121,6 @@ function drawActor(a, r, fill, mark, gun = true, pull = 0) {
   }
 }
 
-// 적의 길 찾기를 보여 줍니다: 엄폐물 모서리의 길목들과 그 사이의 연결, 그리고 적마다 지금 가려는 길
-function drawPaths() {
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = ctx.fillStyle = color.hero;
-  ctx.lineWidth = 1;
-  ctx.globalAlpha = 0.12;
-  ctx.beginPath();
-  nodes.forEach((a, i) => nodes.forEach((b, j) => {
-    if (j <= i || links[i][j] === Infinity) return;
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-  }));
-  ctx.stroke();
-  ctx.globalAlpha = 0.45;
-  for (const n of nodes) shape(n.x, n.y, 3, 0, 0, color.hero);
-  ctx.lineWidth = 2;
-  ctx.setLineDash([6, 6]);
-  for (const e of enemies) {
-    if (!e.path) continue;
-    const tone = e.role === 'flanker' ? color.side : color.mark;
-    ctx.globalAlpha = 0.7;
-    ctx.strokeStyle = tone;
-    ctx.beginPath();
-    ctx.moveTo(e.x, e.y);
-    for (const p of e.path) ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    for (const p of e.path.slice(0, -1)) shape(p.x, p.y, 4, 0, 0, tone);   // 거쳐 갈 길목
-  }
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-}
-
 function drawEnemy(e) {
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
   // 쏘기 직전에는 총을 점점 뒤로 당기고, 쏘는 순간 제자리로 튀어나옵니다
@@ -210,8 +166,6 @@ function draw() {
       ctx.stroke();
     }
   }
-  walls.forEach(drawWall);
-  if (LOOK.paths) drawPaths();
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
   if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
   if (lab.dodge) drawDodgeOver();
@@ -225,7 +179,6 @@ const THINK = {
   bullets: ['총알 피하기', '#f97316'],
   walls: ['벽에서 떨어지기', '#3b82f6'],
   strafe: ['옆걸음', '#22a55a'],
-  seek: ['적 찾아가기', '#ec4899'],
 };
 
 // 바닥색 테두리를 둘러 어디에 놓여도 읽히는 글자입니다.
