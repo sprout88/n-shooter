@@ -58,7 +58,8 @@ const SHAPES = [{ sides: 0, r: ENEMY.radius }];   // 더미의 모양. 적과 �
      id          주소 끝(#id)에 쓰입니다
      targets     고정 더미 수
      panel       오른쪽 패널에서 적의 수와 능력을 고릅니다. 적 구성은 SIM을 따릅니다
-     pilot       정해 둔 규칙이 플레이어를 조종합니다 (js/autopilot.js)
+     pilot       정해 둔 규칙이 플레이어를 조종합니다 (js/autopilot.js). 값은 표적 고르는 법입니다
+     ignoreBullets  그 규칙이 날아오는 총알을 피하지 않습니다
      brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화합니다
      dodge       포탑이 쏘는 투사체를 피하기만 합니다 */
 const LABS = [
@@ -67,8 +68,10 @@ const LABS = [
     note: '직접 조종합니다. 오른쪽 패널에서 적의 수를 올리면 판이 시작됩니다.' },
   { id: 'rule', name: '최근접 규칙 기반', panel: true, pilot: 'rule',
     note: '정해 둔 규칙이 조종합니다. 가장 가까운 적부터 쏘고, 적과 총알에서 멀어집니다.' },
-  { id: 'utility', name: '유틸리티 규칙 기반', panel: true, pilot: 'utility',
+  { id: 'utility', name: '유틸리티 규칙 기반', panel: true, pilot: 'utility', ignoreBullets: true,
     note: '정해 둔 규칙이 조종합니다. 적마다 한 발의 이득을 점수로 매겨 가장 높은 적을 쏩니다. 총알은 피하지 않고, 쏘기 전에 경직시켜 막습니다.' },
+  { id: 'round', name: '순회 규칙 기반', panel: true, pilot: 'round', ignoreBullets: true,
+    note: '정해 둔 규칙이 조종합니다. 모든 적을 한 번씩 돌아가며 쏩니다. 총알은 피하지 않습니다.' },
   { id: 'evolve', name: '진화 알고리즘', panel: true, brain: true,
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
   { id: 'dodge', name: '투사체', dodge: true,

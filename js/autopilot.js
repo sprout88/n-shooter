@@ -10,6 +10,22 @@ function nearestTarget() {
   return { target, scores: null };
 }
 
+/* 순회 표적 고르기: 모든 적을 한 번씩 돌아가며 쏩니다. 이번 바퀴에 아직 안 쏜 적 가운데 가장 가까운 적을 고르고,
+   모두 쏘았으면 새 바퀴를 시작합니다. 한 바퀴가 경직 시간보다 짧으면(적의 수 × 연사 간격 ≤ 경직) 모두가 멈춰 있습니다. */
+function roundTarget() {
+  const pick = () => {
+    let target = null, least = Infinity;
+    for (const e of enemies) {
+      const d = dist(player, e);
+      if (!pilot.shot.has(e) && d < least) { least = d; target = e; }
+    }
+    return target;
+  };
+  let target = pick();
+  if (!target) { pilot.shot.clear(); target = pick(); }
+  return { target, scores: null };
+}
+
 /* 유틸리티 표적 고르기: 적마다 "지금 한 발을 쏘면 얼마나 이득인가"를 점수로 매겨 가장 높은 적을 쏩니다.
      이득   = 그 한 발이 적에게서 빼앗는 행동 시간. 죽이면 통째로(UTIL.kill), 아니면 경직이 늘어나는 만큼
      급함   = 그 적이 곧 쏘거나 칠수록, 가깝고 위험할수록 큽니다
@@ -24,7 +40,6 @@ const UTIL = {
   soon: 0.3,      // 급함을 재는 바닥값 (초)
   commit: 2,      // 쏘던 적을 계속 쏘는 값. 화력을 모아야 적의 수가 빨리 줄어듭니다
   close: 3,       // 가까운 적일수록 더하는 값
-  dodge: false,   // 총알을 피하는지. 유틸리티는 피하지 않고, 쏘기 전에 경직시키는 것으로만 막습니다
 };
 function utilityTarget() {
   const coming = new Map();                   // 적마다, 이미 날아가고 있는 내 총알의 수
@@ -69,12 +84,12 @@ function utilityTarget() {
 }
 
 /* 자동 조종: 사람 대신 규칙이 플레이어를 움직입니다. 두 실험실 모두 사람이 정해 둔 규칙 기반입니다.
-   표적을 골라 겨누고, 적과 날아오는 총알에서 멀어지며(총알은 최근접만), 탄이 떨어지면 재장전합니다.
-   표적 고르는 법만 실험실마다 다릅니다 (최근접: 가장 가까운 적, 유틸리티: 점수가 가장 높은 적).
+   표적을 골라 겨누고, 적과 날아오는 총알에서 멀어지며(총알은 최근접만. LABS의 ignoreBullets), 탄이 떨어지면 재장전합니다.
+   표적 고르는 법만 실험실마다 다릅니다 (최근접: 가장 가까운 적, 유틸리티: 점수가 가장 높은 적, 순회: 이번 바퀴에 아직 안 쏜 적).
    이번 걸음에 무엇을 보고 어떻게 정했는지는 pilot.view에 남겨, 화면에 그려 보일 수 있게 합니다. */
 function autopilot(dt) {
   const foes = enemies;
-  const { target, scores } = lab.pilot === 'utility' ? utilityTarget() : nearestTarget();
+  const { target, scores } = lab.pilot === 'utility' ? utilityTarget() : lab.pilot === 'round' ? roundTarget() : nearestTarget();
 
   // 이동은 아래 힘들을 더한 방향입니다. 이름은 draw.js의 THINK와 짝을 이룹니다.
   const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0] };
@@ -88,7 +103,7 @@ function autopilot(dt) {
     push('foes', (player.x - e.x) / d * (reach - d) / reach * 2, (player.y - e.y) / d * (reach - d) / reach * 2);
   }
   for (const b of bullets) {                  // 날아오는 총알의 진행선에서 옆으로 비킵니다 (최근접만)
-    if (b.from !== 'enemy' || !UTIL.dodge && lab.pilot === 'utility') continue;
+    if (b.from !== 'enemy' || lab.ignoreBullets) continue;
     const rx = player.x - b.x, ry = player.y - b.y;
     const along = (rx * b.vx + ry * b.vy) / b.speed, side = (rx * b.vy - ry * b.vx) / b.speed;
     if (along < 0 || along > 320 || Math.abs(side) > 60) continue;
@@ -117,7 +132,7 @@ function autopilot(dt) {
   if (target) {
     player.angle = Math.atan2(target.y - player.y, target.x - player.x);   // 마우스로 겨누는 사람처럼 곧바로 돌아봅니다
     if (player.fireWait <= 0 && player.reloading <= 0) {
-      if (!limited() || player.ammo) say('발사');
+      if (!limited() || player.ammo) { say('발사'); pilot.shot.add(target); }
       fire();
     }
   }

@@ -4,7 +4,7 @@
 const world = { w: SHORT_SIDE, h: SHORT_SIDE, scale: 1, dpr: 1 };
 const player = { x: SHORT_SIDE / 2, y: SHORT_SIDE / 2, angle: -Math.PI / 2 };   // 나머지 값은 newGame이 채웁니다
 const gait = { phase: 0, stride: 0, x: 0, y: 1 };   // 걷는 모습: 걸음 위상, 보폭(0~1), 가는 방향
-const pilot = { x: 0, y: 0, strafe: 1, swap: 0, act: '', actFor: 0, view: null, last: null };   // 자동 조종이 정한 이동 방향, 지금 하는 일, 화면에 그릴 판단 근거
+const pilot = { x: 0, y: 0, strafe: 1, swap: 0, act: '', actFor: 0, view: null, last: null, shot: new Set() };   // 자동 조종이 정한 이동 방향, 지금 하는 일, 화면에 그릴 판단 근거
 const held = new Set();                       // 지금 누르고 있는 이동 키
 let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
 let targets = [], enemies = [], bullets = [], shards = [];
@@ -25,6 +25,8 @@ const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, 
 
 function newGame() {
   clearTimeout(resultTimer);
+  pilot.shot.clear();
+  pilot.last = null;
   Object.assign(player, {
     x: world.w / 2, y: world.h / 2, hp: PLAYER.hp, hurt: 0, recoil: 0,
     ammo: PLAYER.magazine, reloading: 0,
@@ -113,7 +115,7 @@ function showScore() {
   $('hpBox').hidden = !combat();
   $('hp').textContent = Math.max(0, player.hp);
   const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사', ...(limited() ? ['R 재장전'] : [])];
-  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : lab.pilot === 'utility' ? '점수가 가장 높은 적을 쏘는 규칙이 플레이어를 조종합니다.' : lab.pilot ? '가장 가까운 적을 쏘는 규칙이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
+  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : lab.pilot === 'utility' ? '점수가 가장 높은 적을 쏘는 규칙이 플레이어를 조종합니다.' : lab.pilot === 'round' ? '모든 적을 한 번씩 돌아가며 쏘는 규칙이 플레이어를 조종합니다.' : lab.pilot ? '가장 가까운 적을 쏘는 규칙이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
   $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 더미';
