@@ -41,8 +41,7 @@
 <main>
   <aside id="playerPanel" class="side" aria-label="플레이어의 능력">
     <div id="playerKnobs"></div>
-    <div class="row"><button id="playerDefaults">기본값</button></div>
-    <p class="hint">모든 실험실에 적용됩니다.</p>
+    <p class="hint">모든 실험실에 적용되고, 고른 값은 이 브라우저에 저장됩니다.</p>
   </aside>
   <div id="stage">
   <canvas id="arena" aria-label="위에서 내려다본 사격장. WASD 키로 움직이고, 클릭한 방향으로 총알이 나갑니다. 실험실에 따라 적과 싸웁니다."></canvas>
@@ -54,7 +53,7 @@
   </div>
   <aside id="panel" class="side" aria-label="값 조절" hidden>
     <div id="knobs"></div>
-    <div class="row"><button id="batch">100판 돌리기</button><button id="defaults">기본값</button></div>
+    <div class="row"><button id="batch">100판 돌리기</button></div>
     <p id="tally" role="status"></p>
   </aside>
   <aside id="brainPanel" class="side" aria-label="진화" hidden>
@@ -73,7 +72,7 @@
     <h3>이론</h3>
     <div id="dodgeTheory"></div>
     <div id="dodgeKnobs"></div>
-    <div class="row"><button id="dodgeBatch">1000번 쏴 보기</button><button id="dodgeDefaults">기본값</button></div>
+    <div class="row"><button id="dodgeBatch">1000번 쏴 보기</button></div>
     <p id="dodgeBatchResult" role="status"></p>
     <p class="hint">점선 원은 한계 거리, 옅은 띠는 몸의 중심이 들어가면 맞는 자리입니다. 플레이어 둘레 고리의 붉은 부분은 그쪽으로 가면 맞는 방향이고, 가는 선과 원은 고른 길과 도착할 자리입니다.</p>
   </aside>

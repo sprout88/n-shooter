@@ -42,12 +42,7 @@ const dodge = {
   px: 0, py: 0, vx: 0, vy: 0,                 // 예측 사격이 쓰는 플레이어의 직전 위치와 속도
 };
 
-buildKnobs($('dodgeKnobs'), DODGE_KNOBS);
-$('dodgeDefaults').addEventListener('click', () => {
-  for (const t of DODGE_KNOBS) if (typeof t !== 'string') t.value = t.initial;
-  showKnobs(DODGE_KNOBS, true);
-  newGame();
-});
+buildKnobs($('dodgeKnobs'), DODGE_KNOBS, 'dodge');
 
 // 포탑을 가운데 둘레에 고르게 놓습니다. 방 밖으로 나가면 벽 안쪽으로 당깁니다.
 function placeTurrets() {

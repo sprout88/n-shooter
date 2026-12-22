@@ -27,7 +27,12 @@ const TUNABLES = [
 ];
 
 // 목록대로 조절 칸을 만들어 host에 넣습니다. 글자만 있는 항목은 소제목입니다. 투사체 실험실의 패널도 이것을 씁니다.
-function buildKnobs(host, list) {
+// 고른 값은 브라우저에 저장해 두어, 새로고침하거나 코드가 바뀌어 다시 불러와도 그대로입니다. panel은 패널마다 다른 저장 이름입니다.
+const KNOB_KEY = 'n-shooter-lab.knobs';
+let savedKnobs = {};
+try { savedKnobs = JSON.parse(localStorage.getItem(KNOB_KEY)) ?? {}; } catch {}
+
+function buildKnobs(host, list, panel) {
   for (const t of list) {
     if (typeof t === 'string') {
       const h = document.createElement('h3');
@@ -36,7 +41,8 @@ function buildKnobs(host, list) {
       continue;
     }
     t.initial = t.value = t.obj[t.key];
-    const toggle = typeof t.initial === 'boolean';
+    const toggle = typeof t.initial === 'boolean', slot = `${panel}.${t.label}`, kept = savedKnobs[slot];
+    if (toggle ? typeof kept === 'boolean' : Number.isFinite(kept)) t.value = toggle ? kept : clamp(kept, t.min, t.max);
     const row = document.createElement('label'), name = document.createElement('span');
     t.input = document.createElement('input');
     t.output = document.createElement('output');
@@ -49,7 +55,11 @@ function buildKnobs(host, list) {
       t.value = t.obj[t.key] = toggle ? t.input.checked : Number(t.input.value);
       t.output.textContent = t.value;
     });
-    t.input.addEventListener('change', () => { if (!t.live) newGame(); });
+    t.input.addEventListener('change', () => {
+      savedKnobs[slot] = t.value;
+      try { localStorage.setItem(KNOB_KEY, JSON.stringify(savedKnobs)); } catch {}
+      if (!t.live) newGame();
+    });
   }
   showKnobs(list, true);
 }
@@ -64,7 +74,7 @@ function showKnobs(list, tuned) {
   }
 }
 
-buildKnobs($('knobs'), TUNABLES);
+buildKnobs($('knobs'), TUNABLES, 'fight');
 
 /* ───────── 플레이어의 능력 ─────────
    왼쪽 패널입니다. 어느 실험실에서나 보이고, 여기서 바꾼 값은 모든 실험실에 적용됩니다. */
@@ -78,21 +88,11 @@ const PLAYER_KNOBS = [
   { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
   { label: '탄창 무한', obj: PLAYER, key: 'endless' },
 ];
-buildKnobs($('playerKnobs'), PLAYER_KNOBS);
-$('playerDefaults').addEventListener('click', () => {
-  for (const t of PLAYER_KNOBS) if (typeof t !== 'string') t.value = t.initial;
-  showKnobs(PLAYER_KNOBS, true);
-  newGame();
-});
+buildKnobs($('playerKnobs'), PLAYER_KNOBS, 'player');
 
 // 패널이 있는 실험실에서는 패널 값을, 다른 실험실에서는 원래 값을 씁니다.
 const applyTuning = tuned => showKnobs(TUNABLES, tuned);
 
-$('defaults').addEventListener('click', () => {
-  for (const t of TUNABLES) if (typeof t !== 'string') t.value = t.initial;
-  applyTuning(true);
-  newGame();
-});
 
 // 자동 조종으로 여러 판을 화면 없이 빠르게 돌려 결과를 모읍니다.
 async function runBatch(rounds) {
