@@ -22,7 +22,7 @@ const DODGE_KNOBS = [
   '포탑',
   { label: '거리', obj: DODGE, key: 'distance', min: 60, max: 500, step: 10 },
   { label: '포탑 수', obj: DODGE, key: 'turrets', min: 1, max: 6, step: 1 },
-  { label: '발사 간격 (초)', obj: DODGE, key: 'every', min: 0.3, max: 4, step: 0.1 },
+  { label: '발사 간격 (초)', obj: DODGE, key: 'every', min: 0.05, max: 4, step: 0.05 },
   { label: '예고 시간 (초)', obj: DODGE, key: 'windup', min: 0, max: 1, step: 0.05 },
   '피하는 쪽',
   { label: '이동 속도', obj: DODGE, key: 'moveSpeed', min: 100, max: 600, step: 10 },
@@ -62,7 +62,7 @@ function setupDodge() {
   dodge.turrets = Array.from({ length: DODGE.turrets }, (_, i) =>
     ({ x: 0, y: 0, angle: 0, recoil: 0, timer: 0.8 + i * DODGE.every / DODGE.turrets, volley: null }));
   placeTurrets();
-  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, px: player.x, py: player.y, vx: 0, vy: 0 });
+  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, planAt: -1, stale: false, px: player.x, py: player.y, vx: 0, vy: 0 });
   pilot.x = pilot.y = 0;
   showDodge();
 }
@@ -184,12 +184,16 @@ function dodgeUpdate(dt) {
 /* ───────── 자동 회피 ─────────
    사격을 알아챈 순간(신호 + 반응 시간)에 한 번 계획을 세웁니다.
    '이 방향으로 이만큼 가고 멈춘다'는 후보들을 앞으로 돌려 보고, 안 맞는 것 가운데 가장 조금 움직이는 것을 고릅니다.
-   그런 후보가 없으면 중간에 방향을 한 번 꺾는 길까지 찾아봅니다. */
+   그런 후보가 없으면 중간에 방향을 한 번 꺾는 길까지 찾아봅니다.
+   연사에서도 느려지지 않게 0.8초 앞까지만 보고, 투사체가 계속 오는 동안에는 0.1초마다 다시 세웁니다. */
 const SPOKES = 24, TURNS = 16;
+const FORESIGHT = 0.8, RETHINK = 0.1, PLAN_BUDGET = 1.2e6;   // 내다보는 시간, 다시 세우는 간격, 한 번에 쓸 계산량
 const MOVES = [0.1, 0.2, 0.35, 0.55, 0.9];
 
-function planDodge() {
-  const threats = [];                         // 알아챈 투사체들. 아직 안 쏜 것은 delay초 뒤에 나옵니다
+function planDodge(noticed) {
+  dodge.planAt = clock;
+  dodge.stale = false;
+  let threats = [];                         // 알아챈 투사체들. 아직 안 쏜 것은 delay초 뒤에 나옵니다
   for (const v of dodge.volleys) {
     if (!v.seen) continue;
     if (v.fired) {
@@ -203,14 +207,22 @@ function planDodge() {
       }
     }
   }
-  if (!threats.length) return;
   const s = DODGE.moveSpeed, need = PLAYER.radius + DODGE.radius + 1.5, edge = WALL + PLAYER.radius;
-  const horizon = Math.min(4, Math.max(...threats.map(b => b.delay)) + Math.hypot(world.w, world.h) / DODGE.speed);
+  const horizon = Math.min(FORESIGHT, Math.max(0, ...threats.map(b => b.delay)) + Math.hypot(world.w, world.h) / DODGE.speed);
+  const reach = need + s * horizon;           // 그 시간 안에 어떻게 움직여도 닿을 수 없는 투사체는 뺍니다
+  threats = threats.filter(b => {
+    const along = ((player.x - b.x) * b.vx + (player.y - b.y) * b.vy) / DODGE.speed;
+    const aside = Math.abs((player.x - b.x) * b.vy - (player.y - b.y) * b.vx) / DODGE.speed;
+    return aside < reach && along > -reach && along - DODGE.speed * (horizon - b.delay) < reach;
+  });
+  if (!threats.length) { dodge.plan = null; return; }
+  let work = 0;
   const step = Math.min(1 / 60, need * 0.4 / (DODGE.speed + s));   // 빠른 투사체가 몸을 건너뛰지 않을 만큼 잘게
 
   // 구간들([가로, 세로, 끝나는 시각])을 따라 움직였을 때 처음 맞는 시각. 끝까지 안 맞으면 Infinity
   const firstHit = legs => {
     let x = player.x, y = player.y;
+    work += threats.length * horizon / step;
     for (let t = 0; t < horizon; t += step) {
       const leg = legs.find(l => t < l[2]);
       if (leg) {
@@ -230,19 +242,20 @@ function planDodge() {
   if (firstHit([]) === Infinity) best = { legs: [], cost: 0 };
   for (let i = 0; i < SPOKES; i++) {
     const a = i * TAU / SPOKES, dx = Math.cos(a), dy = Math.sin(a);
-    const move = [...MOVES, horizon].find(m => firstHit([[dx, dy, m]]) === Infinity) ?? null;
+    const move = [...MOVES.filter(m => m < horizon), horizon].find(m => firstHit([[dx, dy, m]]) === Infinity) ?? null;
     spokes.push({ a, move });
     if (move === null || best?.cost === 0) continue;
     const cost = move + dist({ x: player.x + dx * s * move, y: player.y + dy * s * move }, dodge.home) * 1e-4;   // 같으면 제자리에 가까운 쪽
     if (!best || cost < best.cost) best = { legs: [[dx, dy, move]], cost };
   }
   if (!best) {                                // 한 방향으로는 안 됩니다. 한 번 꺾는 길을 찾습니다
-    search: for (const total of [0.5, 0.8, 1.2]) {
-      for (const turn of [0.15, 0.3, 0.5]) {
+    search: for (const total of [0.5, FORESIGHT]) {
+      for (const turn of [0.15, 0.3]) {
         for (let i = 0; i < TURNS; i++) {
           for (let j = 0; j < TURNS; j++) {
             const a = i * TAU / TURNS, b = j * TAU / TURNS;
             const legs = [[Math.cos(a), Math.sin(a), turn], [Math.cos(b), Math.sin(b), total]];
+            if (work > PLAN_BUDGET) break search;
             if (i !== j && firstHit(legs) === Infinity) { best = { legs, cost: total }; break search; }
           }
         }
@@ -257,7 +270,7 @@ function planDodge() {
     }
   }
   dodge.plan = { legs: best.legs.map(([dx, dy, until]) => [dx, dy, clock + until]) };
-  dodge.rose = { x: player.x, y: player.y, at: clock, spokes, legs: best.legs, hopeless: best.cost === Infinity };
+  if (noticed || best.legs.length) dodge.rose = { x: player.x, y: player.y, at: clock, spokes, legs: best.legs, hopeless: best.cost === Infinity };
 }
 
 // steer가 쓸 이동 방향을 정합니다. update에서 autopilot 자리에 불립니다.
@@ -267,13 +280,19 @@ function dodgePilot() {
     if (v.seen || clock < v.cueAt + DODGE.react) continue;
     v.seen = fresh = true;
   }
-  if (fresh) planDodge();
-  const leg = dodge.plan?.legs.find(l => clock < l[2]);
-  if (leg) { [pilot.x, pilot.y] = leg; return; }
+  dodge.stale ||= fresh;
+  const due = clock >= dodge.planAt + RETHINK;
+  if (dodge.stale && due) planDodge(true);
   // 알아챈 투사체가 아직 오고 있으면 그 자리에서 기다립니다. 지나간 투사체는 더 빠르니 뒤따라가도 닿지 않습니다
   const past = b => (b.x - player.x) * b.vx + (b.y - player.y) * b.vy > (dodgeNeed() + 4) * b.speed;
   const coming = dodge.volleys.some(v => v.seen && (!v.fired
     || v.bullets.some(b => !b.dead && (DODGE.moveSpeed >= b.speed || !past(b)))));
+  let leg = dodge.plan?.legs.find(l => clock < l[2]);
+  if (!leg && coming && due && clock > dodge.planAt) {   // 멀리 있던 투사체가 가까워졌는지 다시 따져 봅니다
+    planDodge(false);
+    leg = dodge.plan?.legs.find(l => clock < l[2]);
+  }
+  if (leg) { [pilot.x, pilot.y] = leg; return; }
   const d = dist(player, dodge.home);
   const back = !coming && d > 6;              // 다 지나갔으면 제자리로 돌아갑니다
   pilot.x = back ? (dodge.home.x - player.x) / d : 0;
