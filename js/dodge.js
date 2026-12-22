@@ -119,19 +119,19 @@ function showDodge() {
 }
 
 /* ───────── 포탑 ───────── */
-// 예측 사격: 사수가 지금 속도로 계속 간다고 보고, 투사체와 만나는 지점을 겨눕니다.
+// 예측 사격: 사수가 지금 속도로 계속 간다고 보고, 투사체와 만날 지점을 구합니다.
 function intercept(t) {
   const px = player.x + dodge.vx * DODGE.windup - t.x, py = player.y + dodge.vy * DODGE.windup - t.y;
   const a = dodge.vx * dodge.vx + dodge.vy * dodge.vy - DODGE.speed * DODGE.speed;
   const b = 2 * (px * dodge.vx + py * dodge.vy), c = px * px + py * py, root = b * b - 4 * a * c;
-  if (a >= 0 || root < 0) return Math.atan2(py, px);          // 따라잡을 수 없으면 그냥 지금 위치를
-  const time = (-b - Math.sqrt(root)) / (2 * a);
-  return Math.atan2(py + dodge.vy * time, px + dodge.vx * time);
+  const time = a >= 0 || root < 0 ? 0 : (-b - Math.sqrt(root)) / (2 * a);   // 따라잡을 수 없으면 그냥 지금 위치를
+  return { x: t.x + px + dodge.vx * time, y: t.y + py + dodge.vy * time };
 }
 
 // 방향을 정합니다. 예고 시간이 있으면 그동안 방향을 보여 주고 나서 쏩니다.
 function lockAim(t) {
-  const base = DODGE.lead ? intercept(t) : Math.atan2(player.y - t.y, player.x - t.x);
+  const at = DODGE.lead ? intercept(t) : player;
+  const base = Math.atan2(at.y - t.y, at.x - t.x);
   const n = DODGE.volley, fan = DODGE.spread * Math.PI / 180;
   t.angle = base;
   t.volley = {
@@ -167,7 +167,8 @@ function dodgeUpdate(dt) {
   for (const t of dodge.turrets) {
     t.recoil = Math.max(0, t.recoil - dt * 8);
     if (t.volley) { if (clock >= t.volley.fireAt) launch(t.volley); continue; }
-    t.angle = Math.atan2(player.y - t.y, player.x - t.x);
+    const at = DODGE.lead ? intercept(t) : player;   // 예측 사격이면 포탑도 앞쪽을 보고 있습니다
+    t.angle = Math.atan2(at.y - t.y, at.x - t.x);
     if ((t.timer -= dt) > 0) continue;
     t.timer = DODGE.every;
     lockAim(t);
@@ -382,6 +383,28 @@ function drawDodgeOver() {
   const zone = deadZone();
   if (DODGE.think && zone && zone < 3000) {
     for (const t of dodge.turrets) label('이 안에서는 보고 못 피함', t.x, clamp(t.y - zone - 12, WALL + 14, world.h - WALL - 14), color.hero);
+  }
+  if (DODGE.think && DODGE.lead && Math.hypot(dodge.vx, dodge.vy) > 20) {   // 움직이는 동안, 지금 쏜다면 겨눌 자리
+    ctx.strokeStyle = color.mark;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'butt';
+    dodge.turrets.forEach((t, i) => {
+      if (t.volley) return;                   // 이미 방향을 정한 포탑은 예고선이 보여 줍니다
+      const at = intercept(t), a = Math.atan2(at.y - t.y, at.x - t.x), d = dist(at, t);
+      ctx.globalAlpha = 0.35;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(t.x + Math.cos(a) * muzzleGap(), t.y + Math.sin(a) * muzzleGap());
+      ctx.lineTo(t.x + Math.cos(a) * Math.max(muzzleGap(), d - PLAYER.radius), t.y + Math.sin(a) * Math.max(muzzleGap(), d - PLAYER.radius));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();                        // 그때 몸이 있을 자리를 몸 크기 그대로
+      ctx.arc(at.x, at.y, PLAYER.radius - 1, 0, TAU);
+      ctx.stroke();
+      if (!i) label('예측', at.x, at.y, color.mark);
+    });
+    ctx.globalAlpha = 1;
   }
   const rose = dodge.rose;
   if (!DODGE.think || !rose || clock - rose.at > 1.4) return;
