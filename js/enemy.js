@@ -1,21 +1,32 @@
 // 적의 행동: 역할별 이동, 사격과 주먹
 
+// 누구를 노리는가. 보통은 플레이어이고, 배틀로얄에서는 가장 가까운 상대(플레이어든 다른 적이든)입니다.
+function preyOf(e) {
+  if (!lab.royale) return player;
+  let prey = player, least = dist(e, player);
+  for (const o of enemies) {
+    const d = dist(e, o);
+    if (o !== e && o.hp > 0 && d < least) { least = d; prey = o; }
+  }
+  return prey;
+}
+
 // 역할에 따라 다가오는 방식이 다르고, 총이 있으면 조준이 맞을 때 쏩니다.
 function act(e, dt) {
-  const role = ROLES[e.role];
-  const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
-  // 아군이 사선을 막고 있으면 쏘지 않고 옆으로 비켜섭니다
-  const blocked = role.gun && friendly()
+  const role = ROLES[e.role], prey = preyOf(e);
+  const dx = prey.x - e.x, dy = prey.y - e.y, d = Math.hypot(dx, dy) || 1;
+  // 아군이 사선을 막고 있으면 쏘지 않고 옆으로 비켜섭니다 (배틀로얄에는 아군이 없습니다)
+  const blocked = role.gun && friendly() && !lab.royale
     && enemies.some(o => o !== e && dist(o, e) < d && segmentDistance(o, e, player) < 26);
 
-  let goal = player, want = 1;                // want: 1 다가감, -1 물러남, 0 제자리
+  let goal = prey, want = 1;                // want: 1 다가감, -1 물러남, 0 제자리
   if (role.still) {                           // 제자리에서 쏘기만 합니다
     want = 0;
   } else if (e.role === 'flanker') {          // 플레이어 둘레를 한 방향으로 돕니다
     const a = Math.atan2(-dy, -dx) + e.side * 0.9, edge = WALL + ENEMY.radius;
     goal = {
-      x: clamp(player.x + Math.cos(a) * role.range, edge, world.w - edge),
-      y: clamp(player.y + Math.sin(a) * role.range, edge, world.h - edge),
+      x: clamp(prey.x + Math.cos(a) * role.range, edge, world.w - edge),
+      y: clamp(prey.y + Math.sin(a) * role.range, edge, world.h - edge),
     };
     if (dist(e, goal) < 12) want = 0;
   } else if (role.gun) {
@@ -23,6 +34,7 @@ function act(e, dt) {
   } else if (d < ENEMY.radius + PLAYER.radius + 8) {
     want = 0;
   }
+  if (!role.still && dist(e, zone) > zone.r - ENEMY.radius * 2 && lab.royale) { goal = zone; want = 1; }   // 구역 밖으로 밀리면 싸우기보다 안으로 들어옵니다
   let mx = (goal.x - e.x) * want, my = (goal.y - e.y) * want;
   if (blocked) { mx = -dy * e.side; my = dx * e.side; }
   const m = Math.hypot(mx, my);
@@ -43,7 +55,7 @@ function act(e, dt) {
       bullets.push({
         x: e.x + Math.cos(e.angle) * muzzle(ENEMY.radius), y: e.y + Math.sin(e.angle) * muzzle(ENEMY.radius),
         vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, angle: a,
-        speed, from: 'enemy', owner: e, homing: !!role.homing,
+        speed, from: 'enemy', owner: e, homing: !!role.homing, prey,
       });
       e.recoil = 1;
       e.cooldown = role.fireEvery * ENEMY.fireScale * random(0.8, 1.2);
@@ -55,11 +67,12 @@ function act(e, dt) {
     e.strike = ENEMY.strikeEvery;
     e.recoil = 1;
     sound.punch();
-    hurtPlayer(Math.atan2(dy, dx));
+    if (prey === player) hurtPlayer(Math.atan2(dy, dx)); else wound(prey, Math.atan2(dy, dx));
   }
 }
 
 function moveEnemy(e, dt) {
+  if (e.hp <= 0) return;                      // 이번 걸음에 이미 쓰러졌습니다
   const fromX = e.x, fromY = e.y;
   e.recoil = Math.max(0, e.recoil - dt * 8);
   e.hurt = Math.max(0, e.hurt - dt * 5);

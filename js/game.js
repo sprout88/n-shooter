@@ -16,7 +16,9 @@ let lab = LABS[0];                            // 지금 열려 있는 실험실
 
 const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
 const combat = () => !!lab.panel;
-const friendly = () => !!lab.panel && SIM.friendly;
+const friendly = () => !!lab.royale || (!!lab.panel && SIM.friendly);
+const zone = { x: 0, y: 0, r: 0, full: 0, tick: 0 };   // 배틀로얄의 안전 구역
+const outside = o => !!lab.royale && dist(o, zone) > zone.r;
 const limited = () => !PLAYER.endless;        // 탄창을 쓰는지. 왼쪽 패널의 '탄창 무한'이 꺼져 있을 때입니다
 const piloted = () => quiet || !!lab.brain || !!lab.pilot || (lab.dodge && DODGE.auto);
 
@@ -42,6 +44,12 @@ function newGame() {
   total = targets.length + enemies.length;
   shots = hits = clock = 0;
   over = '';
+  if (lab.royale) {                           // 구역은 방 전체를 덮는 원에서 시작해, 가운데 근처의 한 점으로 줄어듭니다
+    zone.x = world.w * random(0.35, 0.65);
+    zone.y = world.h * random(0.35, 0.65);
+    zone.r = zone.full = Math.hypot(Math.max(zone.x, world.w - zone.x), Math.max(zone.y, world.h - zone.y));   // 가장 먼 구석까지
+    zone.tick = 0;
+  }
   if (lab.dodge) setupDodge();
   if (quiet) return;
   $('result').hidden = true;

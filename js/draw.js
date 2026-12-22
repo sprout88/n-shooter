@@ -152,6 +152,20 @@ function draw() {
   const k = world.scale * world.dpr, alive = over !== 'lost';
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawFloor();
+  if (lab.royale) {                           // 안전 구역 밖을 어둡게 칠하고 경계를 긋습니다
+    ctx.beginPath();
+    ctx.rect(0, 0, world.w, world.h);
+    ctx.arc(zone.x, zone.y, zone.r, 0, TAU, true);
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = color.mark;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color.mark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(zone.x, zone.y, zone.r, 0, TAU);
+    ctx.stroke();
+  }
   if (lab.dodge) drawDodgeUnder();
   targets.forEach(drawTarget);
   for (const b of bullets) {

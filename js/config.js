@@ -47,6 +47,7 @@ const SIM = {                                 // 싸우는 방의 구성. 수동
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
+const ROYALE = { shrink: 40, rest: 110, hurtEvery: 1 };   // 배틀로얄: 구역이 다 줄어드는 시간(초), 다 줄어든 반지름, 구역 밖에서 체력이 1 깎이는 간격(초)
 const MOVED = { fight: 'manual', close: 'manual', horde: 'manual', sim: 'rule' };   // 예전 실험실의 주소가 이어지는 곳
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
@@ -61,6 +62,7 @@ const SHAPES = [{ sides: 0, r: ENEMY.radius }];   // 더미의 모양. 적과 �
      pilot       정해 둔 규칙이 플레이어를 조종합니다 (js/autopilot.js). 값은 표적 고르는 법입니다
      ignoreBullets  그 규칙이 날아오는 총알을 피하지 않습니다
      brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화합니다
+     royale      적끼리도 싸우고, 안전 구역이 줄어듭니다. 마지막까지 남으면 이깁니다
      dodge       포탑이 쏘는 투사체를 피하기만 합니다 */
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
@@ -74,6 +76,8 @@ const LABS = [
     note: '정해 둔 규칙이 조종합니다. 모든 적을 한 번씩 돌아가며 쏩니다. 총알은 피하지 않습니다.' },
   { id: 'evolve', name: '진화 알고리즘', panel: true, brain: true,
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
+  { id: 'royale', name: '배틀로얄', panel: true, royale: true,
+    note: '직접 조종합니다. 적끼리도 서로 싸웁니다. 줄어드는 원 밖에 있으면 체력이 깎입니다. 마지막까지 남으면 이깁니다.' },
   { id: 'dodge', name: '투사체', dodge: true,
     note: '포탑이 쏘는 투사체를 보고 피할 수 있는지 봅니다. 점선 원 안에서는 반응해서는 못 피합니다.' },
 ];

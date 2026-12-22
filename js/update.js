@@ -57,14 +57,16 @@ function update(dt) {
   if (player.reloading > 0 && (player.reloading -= dt) <= 0) finishReload();
 
   for (const e of enemies) moveEnemy(e, dt);
+  if (lab.royale && !over) shrinkZone(dt);
 
   for (const b of bullets) {
     // 빠른 총알이 더미을 건너뛰지 않도록 반지름만큼씩 나눠서 움직입니다.
     const radius = b.r ?? BULLET.radius;      // 투사체 실험실의 투사체는 제 반지름을 가집니다
     const steps = Math.ceil(b.speed * dt / Math.min(radius, BULLET.radius));
     for (let i = 0; i < steps && !b.dead; i++) {
-      if (b.homing && !over) {                // 유도 총알은 걸음마다 플레이어 쪽으로 방향을 다시 잡습니다
-        b.angle = Math.atan2(player.y - b.y, player.x - b.x);
+      const prey = b.prey ?? player;          // 유도 총알이 쫓는 상대. 배틀로얄에서는 다른 적일 수 있습니다
+      if (b.homing && !over && (prey === player || prey.hp > 0)) {   // 걸음마다 상대 쪽으로 방향을 다시 잡습니다
+        b.angle = Math.atan2(prey.y - b.y, prey.x - b.x);
         b.vx = Math.cos(b.angle) * b.speed;
         b.vy = Math.sin(b.angle) * b.speed;
       }
@@ -74,7 +76,7 @@ function update(dt) {
       const mine = b.from === 'player';
       const target = !b.homing && targets.find(t => surfaceDistance(t, b.x, b.y) < radius);   // 유도 총알은 플레이어 말고는 아무것에도 막히지 않습니다
       // 플레이어의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
-      const enemy = !b.homing && enemies.find(e => (mine || (friendly() && e !== b.owner))
+      const enemy = enemies.find(e => (b.homing ? e === prey : mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
       if (hitsWall(b)) {
         b.dead = true;
@@ -88,7 +90,7 @@ function update(dt) {
         b.dead = true;
         if (mine) hits++;
         wound(enemy, b.angle);
-      } else if (!mine && !over && near(player, PLAYER.radius + radius)) {
+      } else if (!mine && !over && (!b.homing || prey === player) && near(player, PLAYER.radius + radius)) {
         b.dead = true;
         hurtPlayer(b.angle, b);
       }
@@ -105,6 +107,20 @@ function update(dt) {
     s.life -= dt * 2;
   }
   shards = shards.filter(s => s.life > 0);
+}
+
+// 배틀로얄: 안전 구역이 줄어들고, 밖에 있는 쪽은 일정한 간격으로 체력이 깎입니다. 경직은 주지 않습니다.
+function shrinkZone(dt) {
+  zone.r = Math.max(ROYALE.rest, zone.full - (zone.full - ROYALE.rest) * clock / ROYALE.shrink);
+  if ((zone.tick += dt) < ROYALE.hurtEvery) return;
+  zone.tick = 0;
+  for (const e of [...enemies]) {
+    if (!outside(e)) continue;
+    const away = Math.atan2(e.y - zone.y, e.x - zone.x);
+    e.hurt = 1;
+    if (--e.hp <= 0) kill(e, away); else burst(e.x, e.y, away, 4, 7, 0, ['mark']);
+  }
+  if (outside(player)) hurtPlayer(Math.atan2(player.y - zone.y, player.x - zone.x));
 }
 
 // 판이 끝나면 조금 뒤에 결과 창을 띄웁니다. 진화 실험실에서는 결과 창 없이 바로 다음 판으로 넘어갑니다.
