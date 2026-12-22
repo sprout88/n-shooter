@@ -76,12 +76,12 @@ function utilityTarget() {
     const lands = Math.max(player.fireWait, player.reloading) + flight;   // 지금 쏘기로 하면 맞는 때
     const stun = Math.max(hits ? ENEMY.stagger : e.stun, 0);                   // 그때까지 남아 있을 경직
     const acts = stun + (role.gun ? Math.max(e.cooldown, 0)
-      : Math.max(d - ENEMY.strikeReach, 0) / (role.speed * ENEMY.pace || 1) + 0.35);
+      : Math.max(d - ENEMY.strikeReach, 0) / (role.pace * ENEMY.speed || 1) + 0.35);
     let gain;
     if (hp <= 1) gain = UTIL.kill;
     else {
       gain = ENEMY.stagger - Math.max(stun - lands, 0);                        // 경직이 새로 늘어나는 만큼
-      if (ENEMY.staggerReset && role.gun) gain += Math.max(role.fireEvery * ENEMY.fireScale - Math.max(e.cooldown, 0), 0);
+      if (ENEMY.staggerReset && role.gun) gain += Math.max(role.rate * ENEMY.fireEvery - Math.max(e.cooldown, 0), 0);
       gain += UTIL.kill / hp * UTIL.step;                                           // 죽음에 한 걸음 다가가는 값
     }
     const danger = role.gun ? Math.min(1, UTIL.near / d) : UTIL.rusher;

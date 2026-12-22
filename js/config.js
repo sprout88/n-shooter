@@ -27,19 +27,19 @@ const ENEMY = {
   radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 플레이어와 떨어져 있는 최소 거리
   turn: 3,                                    // 초당 몸을 돌리는 각도. 낮을수록 조준이 굼뜹니다
   bulletSpeed: 520,                           // 총알 속도(플레이어의 총알보다 느려서 보고 피할 수 있습니다)
-  pace: 1, fireScale: 1, toughness: 0,        // 이동 속도 배율, 발사 간격 배율, 모든 적에게 더하는 체력
+  hp: 2, speed: 120, fireEvery: 1.6,          // 체력, 이동 속도, 연사 간격. 플레이어와 같은 단위이고, 역할마다 ROLES의 배율을 곱합니다
   homingLead: 120,                            // 유도 총알은 적어도 플레이어보다 이만큼 빨라서, 달아나도 따라잡힙니다
   strikeReach: 60, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
   tell: 0.4,                                  // 쏘기 이만큼 전부터 총을 뒤로 당겨서 곧 쏜다는 것을 보여 줍니다
   stagger: 0.45,                              // 맞고 버틴 적이 아무것도 못 하고 멈춰 있는 시간. 0이면 경직이 없습니다
   staggerReset: false,                        // 경직이 풀린 뒤 발사 대기를 처음부터 다시 셀지. 끄면 멈췄던 데서 이어 셉니다
 };
-const ROLES = {                               // range는 다가와서 멈추는 거리, fireEvery는 발사 간격
-  gunner: { speed: 120, hp: 2, range: 240, fireEvery: 1.6, gun: true },    // 총잡이: 거리를 두고 쏩니다
-  rusher: { speed: 210, hp: 2, gun: false },                                // 돌격: 달려와서 주먹으로 칩니다
-  flanker: { speed: 170, hp: 1, range: 200, fireEvery: 1.9, gun: true },   // 우회: 플레이어 둘레를 돌며 쏩니다
-  sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
-  homer: { speed: 0, hp: 2, fireEvery: 2.2, gun: true, still: true, homing: true },   // 유도고정: 고정과 같지만 총알이 플레이어를 따라가 반드시 맞습니다
+const ROLES = {                               // pace와 rate는 ENEMY.speed와 ENEMY.fireEvery에 곱하는 역할별 배율, range는 다가와서 멈추는 거리
+  gunner: { pace: 1, range: 240, rate: 1, gun: true },                     // 총잡이: 거리를 두고 쏩니다
+  rusher: { pace: 1.75, gun: false },                                      // 돌격: 빠르게 달려와서 주먹으로 칩니다
+  flanker: { pace: 1.4, range: 200, rate: 1.2, gun: true },                // 우회: 플레이어 둘레를 돌며 쏩니다
+  sentry: { pace: 0, rate: 0.8, gun: true, still: true },                  // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
+  homer: { pace: 0, rate: 1.4, gun: true, still: true, homing: true },     // 유도고정: 고정과 같지만 총알이 플레이어를 따라갑니다
 };
 const AUTO = { turn: 9 };                     // 신경망이 몸을 돌리는 속도. 규칙 기반 자동 조종은 곧바로 돌아봅니다
 const SIM = {                                 // 싸우는 방의 구성. 수동 조작, 두 규칙 기반, 진화 알고리즘이 함께 씁니다

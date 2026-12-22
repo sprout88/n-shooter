@@ -39,8 +39,8 @@ function act(e, dt) {
   if (blocked) { mx = -dy * e.side; my = dx * e.side; }
   const m = Math.hypot(mx, my);
   if (m > 0.01) {
-    e.x += mx / m * role.speed * ENEMY.pace * dt;
-    e.y += my / m * role.speed * ENEMY.pace * dt;
+    e.x += mx / m * role.pace * ENEMY.speed * dt;
+    e.y += my / m * role.pace * ENEMY.speed * dt;
   }
 
   // 플레이어가 보이면 플레이어를, 안 보이면 가는 쪽을 바라봅니다
@@ -58,7 +58,7 @@ function act(e, dt) {
         speed, from: 'enemy', owner: e, homing: !!role.homing, prey,
       });
       e.recoil = 1;
-      e.cooldown = role.fireEvery * ENEMY.fireScale * random(0.8, 1.2);
+      e.cooldown = role.rate * ENEMY.fireEvery * random(0.8, 1.2);
       sound.enemyShot();
     }
   } else if (d >= ENEMY.strikeReach) {
@@ -78,7 +78,7 @@ function moveEnemy(e, dt) {
   e.hurt = Math.max(0, e.hurt - dt * 5);
   if (e.stun > 0) {                           // 경직: 움직이지도 쏘지도 못하고, 발사 대기도 멈춥니다
     const role = ROLES[e.role];
-    if ((e.stun -= dt) <= 0 && ENEMY.staggerReset && role.gun) e.cooldown = role.fireEvery * ENEMY.fireScale * random(0.8, 1.2);
+    if ((e.stun -= dt) <= 0 && ENEMY.staggerReset && role.gun) e.cooldown = role.rate * ENEMY.fireEvery * random(0.8, 1.2);
   } else if (!over) act(e, dt);
 
   const still = ROLES[e.role].still;          // 고정된 적은 같은 고정된 적에게만 밀려납니다

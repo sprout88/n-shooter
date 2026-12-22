@@ -3,6 +3,13 @@
 /* ───────── 값 조절 패널 ─────────
    수동 조작, 두 규칙 기반, 진화 알고리즘에서 보이고, 모두 같은 값을 씁니다.
    live가 붙은 값은 판을 새로 시작하지 않고 바로 반영됩니다. */
+// 플레이어와 적이 함께 쓰는 능력치의 조절 칸. 이름, 범위, 눈금이 양쪽에서 같습니다.
+const SPEC = {
+  hp: { label: '체력', min: 1, max: 20, step: 1 },
+  speed: { label: '이동 속도', min: 0, max: 600, step: 10 },
+  bullet: { label: '탄속', min: 200, max: 2000, step: 20 },
+  fireEvery: { label: '연사 간격 (초)', min: 0, max: 3, step: 0.05 },
+};
 const TUNABLES = [
   '적 구성',
   { label: '총잡이', obj: SIM, key: 'gunner', min: 0, max: 8, step: 1 },
@@ -11,11 +18,11 @@ const TUNABLES = [
   { label: '고정', obj: SIM, key: 'sentry', min: 0, max: 8, step: 1 },
   { label: '유도고정', obj: SIM, key: 'homer', min: 0, max: 8, step: 1 },
   '적',
-  { label: '추가 체력', obj: ENEMY, key: 'toughness', min: 0, max: 5, step: 1 },
-  { label: '이동 속도 배율', obj: ENEMY, key: 'pace', min: 0.4, max: 2, step: 0.1 },
-  { label: '발사 간격 배율', obj: ENEMY, key: 'fireScale', min: 0.3, max: 3, step: 0.1 },
+  { ...SPEC.hp, obj: ENEMY, key: 'hp' },
+  { ...SPEC.speed, obj: ENEMY, key: 'speed' },             // 돌격은 1.75배, 우회는 1.4배, 고정형은 0 (ROLES의 pace)
+  { ...SPEC.bullet, obj: ENEMY, key: 'bulletSpeed' },
+  { ...SPEC.fireEvery, obj: ENEMY, key: 'fireEvery' },     // 우회 1.2배, 고정 0.8배, 유도고정 1.4배 (ROLES의 rate)
   { label: '회전 속도', obj: ENEMY, key: 'turn', min: 1, max: 10, step: 0.5 },
-  { label: '총알 속도', obj: ENEMY, key: 'bulletSpeed', min: 200, max: 1200, step: 20 },
   { label: '경직 시간 (초)', obj: ENEMY, key: 'stagger', min: 0, max: 1.5, step: 0.05 },
   { label: '경직 뒤 발사 대기 초기화', obj: ENEMY, key: 'staggerReset' },
   '엄폐물',
@@ -85,10 +92,10 @@ buildKnobs($('knobs'), TUNABLES, 'fight');
    왼쪽 패널입니다. 어느 실험실에서나 보이고, 여기서 바꾼 값은 모든 실험실에 적용됩니다. */
 const PLAYER_KNOBS = [
   '플레이어',
-  { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
-  { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 600, step: 10 },
-  { label: '탄속', obj: BULLET, key: 'speed', min: 200, max: 2000, step: 50 },
-  { label: '연사 간격 (초)', obj: PLAYER, key: 'fireEvery', min: 0, max: 1, step: 0.05 },
+  { ...SPEC.hp, obj: PLAYER, key: 'hp' },
+  { ...SPEC.speed, obj: PLAYER, key: 'speed' },
+  { ...SPEC.bullet, obj: BULLET, key: 'speed' },
+  { ...SPEC.fireEvery, obj: PLAYER, key: 'fireEvery' },
   { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
   { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
   { label: '탄창 무한', obj: PLAYER, key: 'endless' },

@@ -100,7 +100,7 @@ function scatterTargets() {
 function makeEnemy(role, x, y) {
   return {
     role, x, y, angle: Math.atan2(player.y - y, player.x - x),
-    hp: ROLES[role].hp + ENEMY.toughness, full: ROLES[role].hp + ENEMY.toughness, recoil: 0, hurt: 0,   // full은 처음 체력
+    hp: ENEMY.hp, full: ENEMY.hp, recoil: 0, hurt: 0,   // full은 처음 체력
     cooldown: random(1, 2.2),                 // 나오자마자 쏘지 않도록 첫 발은 조금 기다립니다
     strike: 0.35, stun: 0,                    // 주먹을 치기까지, 경직이 풀리기까지 남은 시간
     side: rng() < 0.5 ? -1 : 1,       // 도는 방향
