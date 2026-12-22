@@ -11,7 +11,7 @@ function act(e, dt) {
   let goal = player, want = 1;                // want: 1 다가감, -1 물러남, 0 제자리
   if (role.still) {                           // 제자리에서 쏘기만 합니다
     want = 0;
-  } else if (e.role === 'flanker') {          // 사수 둘레를 한 방향으로 돕니다
+  } else if (e.role === 'flanker') {          // 플레이어 둘레를 한 방향으로 돕니다
     const a = Math.atan2(-dy, -dx) + e.side * 0.9, edge = WALL + ENEMY.radius;
     goal = {
       x: clamp(player.x + Math.cos(a) * role.range, edge, world.w - edge),
@@ -31,7 +31,7 @@ function act(e, dt) {
     e.y += my / m * role.speed * ENEMY.pace * dt;
   }
 
-  // 사수가 보이면 사수를, 안 보이면 가는 쪽을 바라봅니다
+  // 플레이어가 보이면 플레이어를, 안 보이면 가는 쪽을 바라봅니다
   const turn = wrap(Math.atan2(dy, dx) - e.angle);
   e.angle += clamp(turn, -ENEMY.turn * dt, ENEMY.turn * dt);
 
@@ -69,7 +69,7 @@ function moveEnemy(e, dt) {
   } else if (!over) act(e, dt);
 
   const still = ROLES[e.role].still;          // 고정된 적은 같은 고정된 적에게만 밀려납니다
-  for (const other of [player, ...enemies]) { // 사수나 다른 적과 겹치면 밀려납니다
+  for (const other of [player, ...enemies]) { // 플레이어나 다른 적과 겹치면 밀려납니다
     if (other === e || (still && (other === player || !ROLES[other.role].still))) continue;
     const sx = e.x - other.x, sy = e.y - other.y, gap = Math.hypot(sx, sy) || 1, need = ENEMY.radius + (other === player ? PLAYER.radius : ENEMY.radius);
     if (gap < need) {

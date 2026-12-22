@@ -79,8 +79,8 @@ const sound = {
   wall() { noise(0.05, 3500, 0.2, 'highpass'); },                                        // 총알이 벽에 맞음
   enemyShot() { noise(0.12, 1500, 0.45); tone(140, 45, 0.1, 0.3); },                     // 적의 발사
   wound() { noise(0.08, 900, 0.3, 'bandpass'); },                                        // 적이 맞았지만 버팀
-  hurt() { noise(0.15, 600, 0.5); tone(220, 90, 0.18, 0.35, 'sawtooth'); },              // 사수가 맞음
-  fall() { tone(260, 45, 0.6, 0.4, 'sawtooth'); },                                       // 사수가 쓰러짐
+  hurt() { noise(0.15, 600, 0.5); tone(220, 90, 0.18, 0.35, 'sawtooth'); },              // 플레이어가 맞음
+  fall() { tone(260, 45, 0.6, 0.4, 'sawtooth'); },                                       // 플레이어가 쓰러짐
   step() { noise(0.07, 420, 0.22); tone(95, 60, 0.06, 0.12); },                          // 발걸음
   empty() { tone(900, 700, 0.03, 0.2, 'square'); },                                      // 빈 총
   reload() { noise(0.05, 2600, 0.25, 'highpass'); tone(300, 220, 0.06, 0.2, 'square'); },   // 탄창을 뺌

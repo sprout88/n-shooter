@@ -94,7 +94,7 @@ function makeEnemy(role, x, y) {
   };
 }
 
-// 처음부터 있는 적은 사수에게서 떨어진 자리에, 서로 겹치지 않게 놓습니다.
+// 처음부터 있는 적은 플레이어에게서 떨어진 자리에, 서로 겹치지 않게 놓습니다.
 function scatterEnemy(role) {
   const edge = WALL + ENEMY.radius + 6;
   for (let tries = 0; tries < 400; tries++) {
@@ -112,7 +112,7 @@ function showScore() {
   $('hpBox').hidden = !combat();
   $('hp').textContent = Math.max(0, player.hp);
   const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사', ...(limited() ? ['R 재장전'] : [])];
-  $('keys').textContent = lab.brain ? '신경망이 사수를 조종합니다.' : keys.join(' · ') + '.';
+  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
   $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 타겟';

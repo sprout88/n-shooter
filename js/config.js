@@ -24,11 +24,11 @@ const PLAYER = {
   magazine: 12, reload: 1.1, endless: false,  // 탄창 크기, 재장전 시간, 탄창 무한(켜면 재장전 없이 계속 쏩니다)
 };
 const ENEMY = {
-  radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 사수와 떨어져 있는 최소 거리
+  radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 플레이어와 떨어져 있는 최소 거리
   turn: 3,                                    // 초당 몸을 돌리는 각도. 낮을수록 조준이 굼뜹니다
-  bulletSpeed: 520,                           // 총알 속도(사수의 총알보다 느려서 보고 피할 수 있습니다)
+  bulletSpeed: 520,                           // 총알 속도(플레이어의 총알보다 느려서 보고 피할 수 있습니다)
   pace: 1, fireScale: 1, toughness: 0,        // 이동 속도 배율, 발사 간격 배율, 모든 적에게 더하는 체력
-  homingLead: 120,                            // 유도 총알은 적어도 사수보다 이만큼 빨라서, 달아나도 따라잡힙니다
+  homingLead: 120,                            // 유도 총알은 적어도 플레이어보다 이만큼 빨라서, 달아나도 따라잡힙니다
   strikeReach: 60, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
   tell: 0.4,                                  // 쏘기 이만큼 전부터 총을 뒤로 당겨서 곧 쏜다는 것을 보여 줍니다
   stagger: 0.45,                              // 맞고 버틴 적이 아무것도 못 하고 멈춰 있는 시간. 0이면 경직이 없습니다
@@ -37,9 +37,9 @@ const ENEMY = {
 const ROLES = {                               // range는 다가와서 멈추는 거리, fireEvery는 발사 간격
   gunner: { speed: 120, hp: 2, range: 240, fireEvery: 1.6, gun: true },    // 총잡이: 거리를 두고 쏩니다
   rusher: { speed: 210, hp: 2, gun: false },                                // 돌격: 달려와서 주먹으로 칩니다
-  flanker: { speed: 170, hp: 1, range: 200, fireEvery: 1.9, gun: true },   // 우회: 사수 둘레를 돌며 쏩니다
+  flanker: { speed: 170, hp: 1, range: 200, fireEvery: 1.9, gun: true },   // 우회: 플레이어 둘레를 돌며 쏩니다
   sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
-  homer: { speed: 0, hp: 2, fireEvery: 2.2, gun: true, still: true, homing: true },   // 유도고정: 고정과 같지만 총알이 사수를 따라가 반드시 맞습니다
+  homer: { speed: 0, hp: 2, fireEvery: 2.2, gun: true, still: true, homing: true },   // 유도고정: 고정과 같지만 총알이 플레이어를 따라가 반드시 맞습니다
 };
 const AUTO = { on: false, turn: 9 };          // 자동 조종: 회전 속도
 const SIM = {                                 // 교전 실험실의 구성
@@ -64,7 +64,7 @@ const SHAPES = [                              // sides는 변의 수, 0이면 �
      targets     고정 타겟 수
      panel       적의 수와 능력을 고르는 값 조절 패널과 자동 조종. 적 구성은 SIM을 따릅니다
      enemies     패널이 없는 실험실에서 처음부터 있는 적. 역할별 수
-     brain       신경망이 사수를 조종하고, 세대를 거치며 진화
+     brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화
      dodge       포탑이 쏘는 투사체를 피하기만 함 */
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },

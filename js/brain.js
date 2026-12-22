@@ -1,7 +1,7 @@
-// 진화 실험실: 작은 신경망이 사수를 조종하고, 유전 알고리즘이 세대마다 더 잘 싸우는 신경망을 골라 냅니다
+// 진화 실험실: 작은 신경망이 플레이어를 조종하고, 유전 알고리즘이 세대마다 더 잘 싸우는 신경망을 골라 냅니다
 
 /* ───────── 신경망 ─────────
-   입력(보는 것) → 중간층 → 출력(하는 것)의 3층입니다. 값은 모두 사수가 바라보는 방향을 기준으로 합니다.
+   입력(보는 것) → 중간층 → 출력(하는 것)의 3층입니다. 값은 모두 플레이어가 바라보는 방향을 기준으로 합니다.
    유전자는 모든 연결의 세기를 한 줄로 늘어놓은 숫자 배열입니다. */
 const BRAIN = {
   hidden: 12,                                 // 중간층 뉴런 수
@@ -19,7 +19,7 @@ const GENES = (SENSES.length + 1) * BRAIN.hidden + (BRAIN.hidden + 1) * ACTS.len
 const BRAIN_KEY = 'n-shooter-lab.brain';
 
 const brain = {
-  pop: [], current: null,                     // 지금 세대의 유전자들, 지금 사수를 조종하는 유전자
+  pop: [], current: null,                     // 지금 세대의 유전자들, 지금 플레이어를 조종하는 유전자
   generation: 0, history: [],                 // history는 세대별 { best, mean, wins }
   running: false, demoDone: null,             // 진화 중인지, 시연 한 판이 끝나기를 기다리는 중인지
   view: null,                                 // 방금 계산한 각 뉴런의 값. 그림에 씁니다
@@ -39,7 +39,7 @@ function seeded(seed) {
   };
 }
 
-// 사수가 보는 것을 -1~1 사이의 숫자들로 바꿉니다.
+// 플레이어가 보는 것을 -1~1 사이의 숫자들로 바꿉니다.
 function sense() {
   const input = [];
   const bearing = o => {                      // 바라보는 방향 기준으로 어느 쪽에 있는지
@@ -94,7 +94,7 @@ function forward(genome, input) {
   return { input, hidden, out };
 }
 
-// 신경망의 출력을 사수의 행동으로 옮깁니다. autopilot과 같은 자리에서 불립니다.
+// 신경망의 출력을 플레이어의 행동으로 옮깁니다. autopilot과 같은 자리에서 불립니다.
 function think(dt) {
   const view = brain.view = forward(brain.current, sense());
   const [ahead, right, turn, shoot] = view.out;

@@ -66,10 +66,10 @@ function showKnobs(list, tuned) {
 
 buildKnobs($('knobs'), TUNABLES);
 
-/* ───────── 사수의 능력 ─────────
+/* ───────── 플레이어의 능력 ─────────
    왼쪽 패널입니다. 어느 실험실에서나 보이고, 여기서 바꾼 값은 모든 실험실에 적용됩니다. */
 const PLAYER_KNOBS = [
-  '사수',
+  '플레이어',
   { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
   { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 600, step: 10 },
   { label: '탄속', obj: BULLET, key: 'speed', min: 200, max: 2000, step: 50 },

@@ -9,7 +9,7 @@ const DODGE = {
   lead: false,                                // 움직이는 방향을 보고 미리 앞을 쏘는 예측 사격
   distance: 300, turrets: 1,                  // 포탑이 가운데에서 떨어진 거리, 포탑 수
   every: 1.6, windup: 0,                      // 발사 간격, 쏘기 전에 방향을 미리 보여 주는 예고 시간
-  react: 0.2,                                 // 피하는 쪽의 반응 시간. 이동 속도는 왼쪽 패널의 사수 값을 씁니다
+  react: 0.2,                                 // 피하는 쪽의 반응 시간. 이동 속도는 왼쪽 패널의 플레이어 값을 씁니다
   auto: true, think: true,                    // 자동 회피, 판단 보기
   premove: false,                             // 자동 회피가 발사 박자를 읽고 쏘기 전에 미리 움직였다가 꺾기
 };
@@ -39,7 +39,7 @@ const dodge = {
   tries: 0, dodged: 0,                        // 끝난 사격 수와 그중 한 발도 안 맞은 수
   home: { x: 0, y: 0 },                       // 자동 회피가 피한 뒤 돌아가는 자리
   plan: null, rose: null,                     // 지금 따르는 회피 계획, 화면에 그릴 방향별 판단
-  px: 0, py: 0, vx: 0, vy: 0,                 // 예측 사격이 쓰는 사수의 직전 위치와 속도
+  px: 0, py: 0, vx: 0, vy: 0,                 // 예측 사격이 쓰는 플레이어의 직전 위치와 속도
 };
 
 buildKnobs($('dodgeKnobs'), DODGE_KNOBS);
@@ -70,7 +70,7 @@ function setupDodge() {
 }
 
 /* ───────── 이론 ─────────
-   한 발을 몸 중심으로 곧장 쏘고, 사수는 반응한 뒤 가장 유리한 방향으로 움직인다고 할 때의 계산입니다.
+   한 발을 몸 중심으로 곧장 쏘고, 플레이어는 반응한 뒤 가장 유리한 방향으로 움직인다고 할 때의 계산입니다.
    반응하는 순간 투사체가 L만큼 떨어져 있으면, 둘 사이가 가장 가까워질 때의 거리는 많아야 L × (이동 속도 ÷ 탄속)입니다.
    (가장 유리한 방향은 정확히 옆이 아니라 조금 뒤로 물러나는 쪽입니다.)
    이 값이 (몸 반지름 + 투사체 반지름)보다 커야 피합니다. 투사체보다 빠르면 닿기 전에 반응하기만 하면 됩니다. */
@@ -120,7 +120,7 @@ function showDodge() {
 }
 
 /* ───────── 포탑 ───────── */
-// 예측 사격: 사수가 지금 속도로 계속 간다고 보고, 투사체와 만날 지점을 구합니다.
+// 예측 사격: 플레이어가 지금 속도로 계속 간다고 보고, 투사체와 만날 지점을 구합니다.
 function intercept(t) {
   const px = player.x + dodge.vx * DODGE.windup - t.x, py = player.y + dodge.vy * DODGE.windup - t.y;
   const a = dodge.vx * dodge.vx + dodge.vy * dodge.vy - DODGE.speed * DODGE.speed;

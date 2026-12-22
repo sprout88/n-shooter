@@ -1,12 +1,12 @@
-// 사수의 동작: 조준, 발사, 재장전
+// 플레이어의 동작: 조준, 발사, 재장전
 
-/* ───────── 사수의 동작 ───────── */
+/* ───────── 플레이어의 동작 ───────── */
 function aimAt(e) {
   pointer = { x: e.clientX, y: e.clientY };
   aim();
 }
 
-// 사수가 움직이면 마우스가 가만히 있어도 조준 방향이 달라지므로 따로 부릅니다.
+// 플레이어가 움직이면 마우스가 가만히 있어도 조준 방향이 달라지므로 따로 부릅니다.
 function aim() {
   if (!pointer || piloted()) return;
   const box = canvas.getBoundingClientRect();
