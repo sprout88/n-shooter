@@ -240,6 +240,7 @@ main{position:relative;flex:1;min-height:260px}
     shot() { noise(0.14, 2200, 0.7); tone(180, 50, 0.12, 0.5); },                          // 발사
     hit() { noise(0.22, 1200, 0.5, 'bandpass'); tone(640, 160, 0.16, 0.3, 'square'); },    // 타겟이 부서짐
     wall() { noise(0.05, 3500, 0.2, 'highpass'); },                                        // 총알이 벽에 맞음
+    step() { noise(0.07, 420, 0.22); tone(95, 60, 0.06, 0.12); },                          // 발걸음
     clear() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 0.3, 'triangle', i * 0.11)); },   // 모두 맞힘
   };
 
@@ -356,7 +357,9 @@ main{position:relative;flex:1;min-height:260px}
     if (moving) {
       gait.x = dx / d;
       gait.y = dy / d;
+      const planted = Math.floor(gait.phase / Math.PI + 0.5);
       gait.phase += d / 26;
+      if (Math.floor(gait.phase / Math.PI + 0.5) !== planted) sound.step();   // 발이 가장 멀리 나간 순간에 디딥니다
     }
     gait.stride += ((moving && !calm.matches ? 1 : 0) - gait.stride) * Math.min(1, dt * 8);
   }
