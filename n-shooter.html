@@ -4,25 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도형 사격장</title>
-<meta name="claude:search" content="위에서 내려다보는 간단한 슈팅 게임입니다. 가운데 사수를 마우스로 조준하고 클릭하면 총알이 나가 원, 삼각형, 사각형, 육각형 모양의 고정 과녁을 없앱니다. 노란 바닥에 빨간 과녁이 놓인 단순한 도형 그림체입니다. Top-down shooter, shape shooting range, click-to-shoot target game.">
+<meta name="claude:search" content="위에서 내려다보는 간단한 슈팅 게임입니다. 가운데 사수를 마우스로 조준하고 클릭하면 총알이 나가 원, 삼각형, 사각형, 육각형 모양의 고정 과녁을 없앱니다. 회색 바닥에 빨간 과녁이 놓인 무채색 위주의 단순한 도형 그림체입니다. Top-down shooter, shape shooting range, click-to-shoot target game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <style>
-/* 낮: 노란 바닥에 먹색 사수. 밤: 자두색 바닥에 노란 사수. */
+/* 무채색 바탕 위에 색은 뜻이 있을 때만 씁니다: 빨강은 과녁, 금색은 강조. 낮은 밝은 바닥, 밤은 어두운 바닥. */
 :root{color-scheme:light dark;
-  --floor:light-dark(#ffc92e,#3b1a40);--line:light-dark(#ffdc73,#542c5a);--shade:light-dark(#dfa20f,#270e2c);
-  --ink:light-dark(#1d1a16,#fff0d9);--hero:light-dark(#1d1a16,#ffb81f);--face:light-dark(#fff6e3,#fffaf0);
-  --mark:light-dark(#d92d20,#ff5f52);--side:light-dark(#8f1a12,#a52c30);--pale:light-dark(#fff6e3,#fff0d9)}
+  --tile:light-dark(#575863,#33343d);--floor:light-dark(#d0d0d7,#141519);--deep:light-dark(#3b3c45,#1f2026);
+  --line:light-dark(#bcbdc7,#25262d);--shade:light-dark(#a6a7b2,#08090b);
+  --ink:#f3f3f6;--hero:light-dark(#17181c,#f3f3f6);--face:light-dark(#f3f3f6,#17181c);
+  --mark:light-dark(#dc2440,#ff4a60);--side:light-dark(#7d1226,#8c1a30);--pale:light-dark(#f3f3f6,#dcdce3);--gold:#f8c81c}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:var(--floor);color:var(--ink);overflow-x:clip;user-select:none;-webkit-user-select:none;font:17px/1.4 "Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body{margin:0;display:flex;flex-direction:column;background:var(--tile);color:var(--ink);overflow-x:clip;user-select:none;-webkit-user-select:none;font:17px/1.4 "Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 h1,h2,p,dl,dd{margin:0;font-weight:400}
-button{min-height:44px;padding:0 20px;border:0;border-radius:999px;font:inherit;font-size:18px;cursor:pointer;background:var(--hero);color:var(--floor)}
-button:hover{background:var(--mark);color:light-dark(#fff6e3,#2a1030)}
-button:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+button{min-height:44px;padding:0 20px;border:0;border-radius:999px;font:inherit;font-size:18px;cursor:pointer;background:var(--deep);color:var(--ink)}
+button:hover{background:var(--gold);color:#17181c}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 [hidden]{display:none!important}
 .touch{display:none}
 @media (pointer:coarse){.mouse{display:none}.touch{display:inline}}
@@ -54,11 +55,11 @@ dd{min-width:1.1em}
 
 <style>
 main{position:relative;flex:1;min-height:260px}
-#arena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none'%3E%3Cg stroke='%23fff6e3' stroke-width='6'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 3v7M16 22v7M3 16h7M22 16h7'/%3E%3C/g%3E%3Cg stroke='%231d1a16' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v8M16 22v8M2 16h8M22 16h8'/%3E%3C/g%3E%3C/svg%3E") 16 16,crosshair}
-#result{position:absolute;inset:0;margin:auto;height:min(320px,92%);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:var(--hero);color:var(--floor)}
+#arena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none'%3E%3Cg stroke='%23f3f3f6' stroke-width='6'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 3v7M16 22v7M3 16h7M22 16h7'/%3E%3C/g%3E%3Cg stroke='%2317181c' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v8M16 22v8M2 16h8M22 16h8'/%3E%3C/g%3E%3C/svg%3E") 16 16,crosshair}
+#result{position:absolute;inset:0;margin:auto;height:min(320px,92%);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:var(--deep);color:var(--ink)}
 #result h2{font-size:34px;line-height:1.05}
-#result button{background:var(--floor);color:var(--hero)}
-#result button:hover{background:var(--mark);color:light-dark(#fff6e3,#2a1030)}
+#result button{background:var(--gold);color:#17181c}
+#result button:hover{background:var(--ink)}
 </style>
 <main>
   <canvas id="arena" aria-label="위에서 내려다본 사격장. 클릭한 방향으로 총알이 나갑니다."></canvas>
