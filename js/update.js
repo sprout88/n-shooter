@@ -81,9 +81,9 @@ function update(dt) {
       b.y += b.vy * dt / steps;
       const near = (o, r) => Math.hypot(b.x - o.x, b.y - o.y) < r;
       const mine = b.from === 'player';
-      const target = !b.homing && targets.find(t => surfaceDistance(t, b.x, b.y) < radius);   // 유도 총알은 더미와 다른 적을 지나칩니다 (엄폐물과 벽에는 막힙니다)
-      // 플레이어의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
-      const enemy = enemies.find(e => (b.homing ? e === prey : mine || (friendly() && e !== b.owner))
+      const target = targets.find(t => surfaceDistance(t, b.x, b.y) < radius);   // 유도 총알도 방향만 다시 잡을 뿐, 부딪히는 것은 다른 총알과 같습니다
+      // 적의 총알은 '서로의 총알에 맞음'이 켜져 있으면 쏜 적 말고 다른 적에게도 맞습니다. 유도 총알도 같습니다
+      const enemy = enemies.find(e => (mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
       const cover = covers.find(o => near(o, COVER.radius + radius));   // 유도 총알도 엄폐물에는 막힙니다
       if (cover) {                            // 엄폐물은 누구의 총알이든 막고, 막은 만큼 닳습니다
@@ -106,7 +106,7 @@ function update(dt) {
         b.dead = true;
         if (mine) hits++;
         wound(enemy, b.angle);
-      } else if (!mine && !over && (!b.homing || prey === player) && near(player, PLAYER.radius + radius)) {
+      } else if (!mine && !over && near(player, PLAYER.radius + radius)) {
         b.dead = true;
         hurtPlayer(b.angle, b);
       }
