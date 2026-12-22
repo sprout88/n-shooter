@@ -3,7 +3,7 @@
 /* ───────── 그리기 ───────── */
 const color = {};
 function readColors() {                       // 캔버스에는 CSS 변수를 직접 쓸 수 없어 계산된 값을 읽습니다
-  for (const name of ['floor', 'line', 'shade', 'hero', 'face', 'mark', 'side', 'pale', 'tile', 'gold']) {
+  for (const name of ['floor', 'line', 'hero', 'face', 'mark', 'side', 'pale', 'tile', 'gold']) {
     canvas.style.color = `var(--${name})`;
     color[name] = getComputedStyle(canvas).color;
   }
@@ -24,31 +24,6 @@ function shape(x, y, r, sides, angle, fill) {
   ctx.fill();
 }
 
-// 빛은 왼쪽 위에서 옵니다. 타겟을 오른쪽 아래로 from에서 to까지 밀 때 지나는 자리를 칠해 옆면과 그림자를 만듭니다.
-const SHADOW = { x: 1, y: 1.2 };
-function extrude(t, from, to, fill) {
-  const near = { x: t.x + SHADOW.x * from, y: t.y + SHADOW.y * from };
-  const far = { x: t.x + SHADOW.x * to, y: t.y + SHADOW.y * to };
-  ctx.beginPath();
-  if (!t.sides) {
-    ctx.moveTo(near.x, near.y);
-    ctx.lineTo(far.x, far.y);
-    ctx.lineCap = 'round';
-    ctx.lineWidth = t.r * 2;
-    ctx.strokeStyle = fill;
-    ctx.stroke();
-    return;
-  }
-  const step = TAU / t.sides;
-  for (let i = 0; i < t.sides; i++) {
-    const a = t.angle + i * step, facing = a + step / 2;
-    const c = Math.cos(facing) * SHADOW.x + Math.sin(facing) * SHADOW.y > 0 ? far : near;
-    for (const v of [a, a + step]) ctx.lineTo(c.x + Math.cos(v) * t.r, c.y + Math.sin(v) * t.r);
-  }
-  ctx.fillStyle = fill;
-  ctx.fill();
-}
-
 // 바닥에는 벽 위치를 알려 주는 테두리와, 증원이 들어오는 문만 그립니다.
 function drawFloor() {
   const { w, h } = world;
@@ -65,24 +40,23 @@ function drawFloor() {
   }
 }
 
-function drawWall(w, dx, dy, fill) {
-  ctx.fillStyle = fill;
-  ctx.fillRect(w.x - w.w / 2 + dx, w.y - w.h / 2 + dy, w.w, w.h);
+function drawWall(w) {
+  ctx.fillStyle = color.tile;
+  ctx.fillRect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h);
 }
 
 function drawTarget(t) {
-  extrude(t, 0, 6, color.side);
   [1, 0.68, 0.36].forEach((k, i) => shape(t.x, t.y, t.r * k, t.sides, t.angle, i % 2 ? color.pale : color.mark));
 }
 
-function drawBullet(b, dx, dy, fill) {
+function drawBullet(b, fill) {
   const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
   ctx.lineCap = 'round';
   ctx.lineWidth = BULLET.radius * 2;
   ctx.strokeStyle = fill;
   ctx.beginPath();
-  ctx.moveTo(b.x + dx, b.y + dy);
-  ctx.lineTo(b.x + dx - cos * 14, b.y + dy - sin * 14);
+  ctx.moveTo(b.x, b.y);
+  ctx.lineTo(b.x - cos * 14, b.y - sin * 14);
   ctx.stroke();
 }
 
@@ -104,10 +78,8 @@ function drawPickup(p) {
 
 // 위에서 본 사람은 충돌 크기와 똑같은 반지름 r의 원입니다. 원 밖으로는 아무것도 나오지 않습니다.
 // 안쪽 표시가 바라보는 방향과 무기를 알립니다: 총이 있으면 중심에서 가장자리까지의 막대, 맨손이면 앞을 가리키는 쐐기.
-// mark를 주지 않으면 그림자용 원만 그립니다.
-function drawActor(a, r, dx, dy, fill, mark, gun = true) {
-  shape(a.x + dx, a.y + dy, r, 0, 0, fill);
-  if (!mark) return;
+function drawActor(a, r, fill, mark, gun = true) {
+  shape(a.x, a.y, r, 0, 0, fill);
   const cos = Math.cos(a.angle), sin = Math.sin(a.angle);
   ctx.beginPath();
   if (gun) {
@@ -142,7 +114,7 @@ function drawEnemy(e) {
   }
   ctx.globalAlpha = e.down > 0 ? 0.5 : 1;     // 넘어진 적은 흐리게
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
-  drawActor(e, ENEMY.radius, 0, 0, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
+  drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
   // 총알의 진행선이 이 가운데 원을 지나가면 한 발에 쓰러집니다
   if (lab.headshots) shape(e.x, e.y, PLAYER.headRadius, 0, 0, e.hurt > 0.4 ? color.mark : color.pale);
   ctx.globalAlpha = 1;
@@ -153,17 +125,12 @@ function draw() {
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawFloor();
   pickups.forEach(drawPickup);
-  for (const w of walls) drawWall(w, 10, 12, color.shade);
-  for (const t of targets) extrude(t, 6, 16, color.shade);
-  for (const e of enemies) if (e.down <= 0) drawActor(e, ENEMY.radius, 5, 6, color.shade);
-  if (alive) drawActor(player, PLAYER.radius, 5, 6, color.shade);
-  for (const b of bullets) drawBullet(b, 5, 6, color.shade);
   targets.forEach(drawTarget);
-  for (const b of bullets) drawBullet(b, 0, 0, b.from === 'enemy' ? color.mark : color.hero);
+  for (const b of bullets) drawBullet(b, b.from === 'enemy' ? color.mark : color.hero);
   enemies.forEach(drawEnemy);
   if (alive) {
     ctx.globalAlpha = player.roll > 0 ? 0.45 : 1;   // 구르는 동안은 맞지 않으므로 흐리게
-    drawActor(player, PLAYER.radius, 0, 0, player.hurt > 0.4 ? color.mark : color.hero, color.face);
+    drawActor(player, PLAYER.radius, player.hurt > 0.4 ? color.mark : color.hero, color.face);
     ctx.globalAlpha = 1;
     ctx.lineCap = 'round';
     if (player.push > 0) {                    // 밀치기: 닿는 거리까지 퍼지는 호
@@ -184,7 +151,7 @@ function draw() {
       ctx.stroke();
     }
   }
-  for (const w of walls) drawWall(w, 0, 0, color.tile);
+  walls.forEach(drawWall);
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
   if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
   if (lab.brain) drawNet();
