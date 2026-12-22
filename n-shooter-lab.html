@@ -54,6 +54,14 @@ dd{min-width:1.1em}
 </header>
 
 <style>
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:4px max(16px,2.4vw) 10px}
+nav button{min-height:36px;padding:0 16px;font-size:16px}
+nav button[aria-pressed=true]{background:var(--gold);color:#17181c}
+@media (pointer:coarse){nav button{min-height:44px}}
+</style>
+<nav id="labs" aria-label="실험실"></nav>
+
+<style>
 main{position:relative;flex:1;min-height:260px}
 #arena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none'%3E%3Cg stroke='%23f3f3f6' stroke-width='6'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 3v7M16 22v7M3 16h7M22 16h7'/%3E%3C/g%3E%3Cg stroke='%2317181c' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 2v8M16 22v8M2 16h8M22 16h8'/%3E%3C/g%3E%3C/svg%3E") 16 16,crosshair}
 #result{position:absolute;inset:0;margin:auto;height:min(320px,92%);aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:var(--deep);color:var(--ink)}
@@ -83,7 +91,6 @@ main{position:relative;flex:1;min-height:260px}
      길이는 모두 게임 단위입니다. 화면 크기와 상관없이 짧은 변이 항상 600입니다. */
   const SHORT_SIDE = 600;
   const WALL = 18;                              // 화면 끝에서 벽까지
-  const TARGET_COUNT = 8;
   const SAFE_DISTANCE = 130;                    // 플레이어와 타겟 사이의 최소 거리
   const BULLET = { speed: 900, radius: 5 };     // speed는 초당 이동 거리
   const PLAYER = { speed: 280, radius: 30 };    // speed는 초당 이동 거리, radius는 벽과 타겟에 부딪히는 크기
@@ -98,6 +105,15 @@ main{position:relative;flex:1;min-height:260px}
     { sides: 6, r: 34 },
   ];
 
+  /* ───────── 실험실 ─────────
+     실험실마다 다른 상황을 차려 둡니다. 여기에 항목을 더하면 화면 위쪽에 탭이 생깁니다.
+     id는 주소 끝(#id)에 쓰이고, targets는 타겟 수, shapes는 번갈아 놓을 타겟 모양입니다. */
+  const LABS = [
+    { id: 'range', name: '기본 사격장', targets: 8, shapes: SHAPES },
+    { id: 'crowd', name: '밀집', targets: 18, shapes: [{ sides: 0, r: 20 }, { sides: 3, r: 26 }, { sides: 4, r: 24 }, { sides: 6, r: 22 }] },
+    { id: 'empty', name: '빈 방', targets: 0, shapes: SHAPES },
+  ];
+
   /* ───────── 상태 ───────── */
   const world = { w: SHORT_SIDE, h: SHORT_SIDE, scale: 1, dpr: 1 };
   const player = { x: SHORT_SIDE / 2, y: SHORT_SIDE / 2, angle: -Math.PI / 2, recoil: 0 };
@@ -106,6 +122,7 @@ main{position:relative;flex:1;min-height:260px}
   let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
   let targets = [], bullets = [], shards = [];
   let total = 0, shots = 0, resultTimer = 0;
+  let lab = LABS[0];                            // 지금 열려 있는 실험실
 
   function newGame() {
     clearTimeout(resultTimer);
@@ -121,11 +138,28 @@ main{position:relative;flex:1;min-height:260px}
     showScore();
   }
 
+  // 실험실을 바꾸고 새 판을 시작합니다. 주소 끝에 적어 두어 새로고침해도 같은 실험실이 열립니다.
+  function openLab(id, fresh = true) {
+    lab = LABS.find(l => l.id === id) ?? LABS[0];
+    for (const b of $('labs').children) b.setAttribute('aria-pressed', b.dataset.lab === lab.id);
+    try { history.replaceState(null, '', '#' + lab.id); } catch {}
+    if (fresh) newGame();
+  }
+
+  LABS.forEach((l, i) => {
+    const b = document.createElement('button');
+    b.dataset.lab = l.id;
+    b.innerHTML = `<span class="mouse">${i + 1} </span>`;
+    b.append(l.name);
+    b.addEventListener('click', () => openLab(l.id));
+    $('labs').append(b);
+  });
+
   // 플레이어나 다른 타겟과 겹치지 않는 자리를 골라 타겟을 놓습니다.
   function scatterTargets() {
     const placed = [];
-    for (let tries = 0; placed.length < TARGET_COUNT && tries < 3000; tries++) {
-      const { sides, r } = SHAPES[placed.length % SHAPES.length];
+    for (let tries = 0; placed.length < lab.targets && tries < 3000; tries++) {
+      const { sides, r } = lab.shapes[placed.length % lab.shapes.length];
       const edge = WALL + r + 14;
       const x = random(edge, world.w - edge), y = random(edge, world.h - edge);
       if (Math.hypot(x - player.x, y - player.y) < SAFE_DISTANCE + r) continue;
@@ -161,7 +195,7 @@ main{position:relative;flex:1;min-height:260px}
   }
 
   function fire() {
-    if (!targets.length) return;                // 다 맞힌 뒤에는 쏘지 않습니다
+    if (total && !targets.length) return;       // 다 맞힌 뒤에는 쏘지 않습니다. 타겟이 없는 실험실에서는 계속 쏩니다
     const cos = Math.cos(player.angle), sin = Math.sin(player.angle);
     bullets.push({
       x: player.x + cos * MUZZLE, y: player.y + sin * MUZZLE,
@@ -181,6 +215,8 @@ main{position:relative;flex:1;min-height:260px}
   addEventListener('keydown', e => {            // e.code라서 한글 입력 상태에서도 동작합니다
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyR') newGame();
+    const pick = LABS[/^Digit[1-9]$/.test(e.code) ? e.code.slice(5) - 1 : -1];   // 숫자 키로 실험실을 고릅니다
+    if (pick) openLab(pick.id);
     if (e.code in MOVE_KEYS) held.add(e.code);
   });
   addEventListener('keyup', e => {
@@ -463,6 +499,7 @@ main{position:relative;flex:1;min-height:260px}
 
   function start(saved) {
     readColors();
+    openLab(saved?.lab ?? location.hash.slice(1), false);
     if (saved?.v === 1 && saved.targets?.length) {           // 새 버전이 게시돼도 하던 판을 이어 갑니다
       Object.assign(world, saved.world);
       Object.assign(player, saved.player ?? { x: world.w / 2, y: world.h / 2 });
@@ -480,7 +517,7 @@ main{position:relative;flex:1;min-height:260px}
   }
 
   const hot = window.claude?.hot;
-  hot?.snapshot?.(() => ({ v: 1, world: { w: world.w, h: world.h }, player: { x: player.x, y: player.y }, targets, total, shots }));
+  hot?.snapshot?.(() => ({ v: 1, lab: lab.id, world: { w: world.w, h: world.h }, player: { x: player.x, y: player.y }, targets, total, shots }));
   if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>
