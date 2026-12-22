@@ -113,7 +113,7 @@ function showScore() {
   $('hpBox').hidden = !combat();
   $('hp').textContent = Math.max(0, player.hp);
   const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사', ...(limited() ? ['R 재장전'] : [])];
-  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : lab.pilot === 'utility' ? '점수가 가장 높은 적을 쏘는 규칙이 플레이어를 조종합니다.' : lab.pilot ? '규칙이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
+  $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : lab.pilot === 'utility' ? '점수가 가장 높은 적을 쏘는 규칙이 플레이어를 조종합니다.' : lab.pilot ? '가장 가까운 적을 쏘는 규칙이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
   $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 더미';

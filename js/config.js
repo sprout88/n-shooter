@@ -42,7 +42,7 @@ const ROLES = {                               // range는 다가와서 멈추는
   homer: { speed: 0, hp: 2, fireEvery: 2.2, gun: true, still: true, homing: true },   // 유도고정: 고정과 같지만 총알이 플레이어를 따라가 반드시 맞습니다
 };
 const AUTO = { turn: 9 };                     // 자동 조종과 신경망이 몸을 돌리는 속도
-const SIM = {                                 // 싸우는 방의 구성. 수동 조작, 규칙 기반, 진화 알고리즘이 함께 씁니다
+const SIM = {                                 // 싸우는 방의 구성. 수동 조작, 두 규칙 기반, 진화 알고리즘이 함께 씁니다
   gunner: 0, rusher: 0, flanker: 0, sentry: 0, homer: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
@@ -65,10 +65,10 @@ const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
   { id: 'manual', name: '수동 조작', panel: true,
     note: '직접 조종합니다. 오른쪽 패널에서 적의 수를 올리면 판이 시작됩니다.' },
-  { id: 'rule', name: '규칙 기반', panel: true, pilot: 'rule',
-    note: '정해 둔 규칙이 조종합니다: 가장 가까운 적부터 쏘고, 적과 총알에서 멀어집니다.' },
-  { id: 'utility', name: '유틸리티', panel: true, pilot: 'utility',
-    note: '적마다 한 발의 이득을 점수로 매겨 가장 높은 적을 쏩니다. 경직된 적은 미뤄 두고 여러 적을 번갈아 묶습니다.' },
+  { id: 'rule', name: '최근접 규칙 기반', panel: true, pilot: 'rule',
+    note: '정해 둔 규칙이 조종합니다. 가장 가까운 적부터 쏘고, 적과 총알에서 멀어집니다.' },
+  { id: 'utility', name: '유틸리티 규칙 기반', panel: true, pilot: 'utility',
+    note: '정해 둔 규칙이 조종합니다. 적마다 한 발의 이득을 점수로 매겨 가장 높은 적을 쏩니다. 경직된 적은 미뤄 두고 여러 적을 번갈아 묶습니다.' },
   { id: 'evolve', name: '진화 알고리즘', panel: true, brain: true,
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
   { id: 'dodge', name: '투사체', dodge: true,
