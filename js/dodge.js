@@ -113,7 +113,7 @@ function showDodge() {
     need: dodgeNeed(), far: Math.round(d), flight: `${flight.toFixed(2)}초`,
     zone: zone ? Math.round(zone) : '없음',
     limit: limit < Infinity ? `${Math.round(limit)}부터` : '없음',
-    verdict: d < zone ? '보고 못 피함' : '보고 피할 수 있음',
+    verdict: d < zone ? '반응 불가' : '반응 가능',
     tally: dodge.tries ? `${dodge.dodged}/${dodge.tries} (${Math.round(dodge.dodged / dodge.tries * 100)}%)` : '-',
   };
   for (const key in text) if (READOUT[key].textContent !== String(text[key])) READOUT[key].textContent = text[key];
@@ -412,7 +412,7 @@ function drawDodgeOver() {
   for (const t of dodge.turrets) drawActor(t, TURRET_RADIUS, color.side, color.pale);
   const zone = deadZone();
   if (DODGE.think && zone && zone < 3000) {
-    for (const t of dodge.turrets) label('이 안에서는 보고 못 피함', t.x, clamp(t.y - zone - 12, WALL + 14, world.h - WALL - 14), color.hero);
+    for (const t of dodge.turrets) label('반응 불가', t.x, clamp(t.y - zone - 12, WALL + 14, world.h - WALL - 14), color.hero);
   }
   if (DODGE.think && DODGE.lead && Math.hypot(dodge.vx, dodge.vy) > 20) {   // 움직이는 동안, 지금 쏜다면 겨눌 자리
     ctx.strokeStyle = color.mark;
