@@ -197,6 +197,7 @@ function drawEnemy(e) {
   }
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
   drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
+  if (ROLES[e.role].still) shape(e.x, e.y, 7, 4, TAU / 8, e.hurt > 0.4 ? color.mark : color.pale);   // 고정된 적은 가운데에 네모 표시
   ctx.globalAlpha = 1;
 }
 

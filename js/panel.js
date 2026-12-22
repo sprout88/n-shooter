@@ -8,6 +8,7 @@ const TUNABLES = [
   { label: '총잡이', obj: SIM, key: 'gunner', min: 0, max: 8, step: 1 },
   { label: '돌격', obj: SIM, key: 'rusher', min: 0, max: 8, step: 1 },
   { label: '우회', obj: SIM, key: 'flanker', min: 0, max: 8, step: 1 },
+  { label: '고정', obj: SIM, key: 'sentry', min: 0, max: 8, step: 1 },
   { label: '증원 횟수', obj: SIM, key: 'waves', min: 0, max: 5, step: 1 },
   { label: '엄폐물', obj: SIM, key: 'cover' },
   '적',

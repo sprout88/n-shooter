@@ -20,11 +20,12 @@ const combat = () => !!(lab.panel || lab.enemies);
 const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
 
 // 시뮬레이션 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
-const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker } : lab.enemies ?? {};
+const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry } : lab.enemies ?? {};
 const wallList = () => lab.panel ? (SIM.cover ? PILLARS : []) : lab.walls ?? [];
 function waveList() {
   if (!lab.panel) return lab.waves ?? [];
-  const spawn = Object.fromEntries(Object.entries(composition()).map(([role, n]) => [role, Math.ceil(n / 2)]));
+  const spawn = Object.fromEntries(Object.entries(composition()).filter(([role]) => !ROLES[role].still)   // 고정된 적은 문으로 걸어 들어오지 않습니다
+    .map(([role, n]) => [role, Math.ceil(n / 2)]));
   return count(spawn) ? Array.from({ length: SIM.waves }, (_, i) => ({ at: 7 * (i + 1), spawn })) : [];
 }
 

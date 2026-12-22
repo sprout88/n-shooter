@@ -63,11 +63,26 @@ function buildNodes() {
   links = nodes.map(a => nodes.map(b => a !== b && clearLine(a, b, PATH_PAD) ? dist(a, b) : Infinity));
 }
 
+// 길을 볼 때는 엄폐물을 네모나게 부풀리므로, 모서리에 바짝 붙은 몸은 그 안에 든 것으로 잡혀 어느 길목도 안 보이게 됩니다.
+// 그럴 때는 가장 가까운 바깥 자리에서 본 것으로 칩니다.
+function outside(p) {
+  let { x, y } = p;
+  for (const w of walls) {
+    const hx = w.w / 2 + PATH_PAD + 0.5, hy = w.h / 2 + PATH_PAD + 0.5, dx = x - w.x, dy = y - w.y;
+    if (Math.abs(dx) >= hx || Math.abs(dy) >= hy) continue;
+    if (hx - Math.abs(dx) < hy - Math.abs(dy)) x = w.x + (dx < 0 ? -1 : 1) * hx;
+    else y = w.y + (dy < 0 ? -1 : 1) * hy;
+  }
+  return { x, y };
+}
+
 // from에서 goal까지 거쳐 갈 점들입니다. 곧장 갈 수 있으면 goal 하나이고, 막혀 있으면 길목들을 거치는 가장 짧은 길입니다.
 // 눈앞의 길목 하나만 보고 고르면 두 길목 사이를 오가며 갇히므로, 끝까지의 길을 따져 봅니다.
 function route(from, goal) {
   if (!walls.length || clearLine(from, goal, PATH_PAD)) return [goal];
-  const cost = nodes.map(n => clearLine(from, n, PATH_PAD) ? dist(from, n) : Infinity);
+  const eye = outside(from);
+  if (clearLine(eye, goal, PATH_PAD)) return [goal];
+  const cost = nodes.map(n => clearLine(eye, n, PATH_PAD) ? dist(from, n) : Infinity);
   const prev = nodes.map(() => -1), done = nodes.map(() => false);
   for (;;) {                                  // 가까운 길목부터 차례로 확정해 나갑니다
     let u = -1;

@@ -34,9 +34,10 @@ const ROLES = {                               // range는 다가와서 멈추는
   gunner: { speed: 120, hp: 2, range: 240, fireEvery: 1.6, gun: true },    // 총잡이: 거리를 두고 쏩니다
   rusher: { speed: 210, hp: 2, gun: false },                                // 돌격: 달려와서 주먹으로 칩니다
   flanker: { speed: 170, hp: 1, range: 200, fireEvery: 1.9, gun: true },   // 우회: 사수 둘레를 돌며 쏩니다
+  sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
 };
 const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
-const SIM = { gunner: 3, rusher: 2, flanker: 1, waves: 1, cover: true, speed: 1, think: true };   // 시뮬레이션 실험실의 구성. think는 자동 조종의 판단을 화면에 그릴지
+const SIM = { gunner: 3, rusher: 2, flanker: 1, sentry: 0, waves: 1, cover: true, speed: 1, think: true };   // 시뮬레이션 실험실의 구성. think는 자동 조종의 판단을 화면에 그릴지
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
 };
@@ -68,7 +69,7 @@ const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
   { id: 'crowd', name: '밀집', targets: 18, shapes: [{ sides: 0, r: 20 }, { sides: 3, r: 26 }, { sides: 4, r: 24 }, { sides: 6, r: 22 }] },
   { id: 'empty', name: '빈 방' },
-  { id: 'fight', name: '교전', enemies: { gunner: 3 } },
+  { id: 'fight', name: '교전', enemies: { gunner: 2, sentry: 1 } },
   { id: 'close', name: '근접전', ammo: true, enemies: { rusher: 3, gunner: 1 } },
   { id: 'horde', name: '일대다', ammo: true, friendlyFire: true, pickups: true, reserve: 12,
     enemies: { gunner: 2, rusher: 1, flanker: 1 },

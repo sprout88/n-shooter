@@ -17,9 +17,9 @@ function autopilot(dt) {
   const push = (name, x, y) => { forces[name][0] += x; forces[name][1] += y; };
   const near = [], threats = [];
 
-  for (const e of foes) {                     // 가까운 적에게서 멀어집니다
+  for (const e of foes) {                     // 보이는 가까운 적에게서 멀어집니다. 안 보이는 적까지 피하면 숨은 적을 찾아가지 못합니다
     const d = dist(player, e) || 1, reach = e.role === 'rusher' ? 260 : 170;
-    if (d >= reach) continue;
+    if (d >= reach || !clearLine(player, e, 2)) continue;
     near.push([e, reach]);
     push('foes', (player.x - e.x) / d * (reach - d) / reach * 2, (player.y - e.y) / d * (reach - d) / reach * 2);
   }
