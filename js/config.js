@@ -40,7 +40,7 @@ const ROLES = {                               // range는 다가와서 멈추는
   flanker: { speed: 170, hp: 1, range: 200, fireEvery: 1.9, gun: true },   // 우회: 사수 둘레를 돌며 쏩니다
 };
 const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
-const SIM = { gunner: 3, rusher: 2, flanker: 1, waves: 1, cover: true, speed: 1 };   // 시뮬레이션 실험실의 구성
+const SIM = { gunner: 3, rusher: 2, flanker: 1, waves: 1, cover: true, speed: 1, think: true };   // 시뮬레이션 실험실의 구성. think는 자동 조종의 판단을 화면에 그릴지
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
 };

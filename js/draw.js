@@ -193,4 +193,104 @@ function draw() {
   }
   for (const w of walls) drawWall(w, 0, 0, color.tile);
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
+  if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
+}
+
+/* ───────── 자동 조종의 판단 보기 ─────────
+   autopilot이 남긴 pilot.view를 그립니다. 힘마다 이름과 색이 있고, 화살표 길이가 그 힘의 세기입니다. */
+const THINK = {
+  foes: ['적 피하기', '#a855f7'],
+  bullets: ['총알 피하기', '#f97316'],
+  walls: ['벽에서 떨어지기', '#3b82f6'],
+  strafe: ['옆걸음', '#22a55a'],
+  seek: ['적 찾아가기', '#ec4899'],
+  ammo: ['탄 주우러 가기', '#b8860b'],
+};
+
+// 바닥색 테두리를 둘러 어디에 놓여도 읽히는 글자입니다.
+function label(text, x, y, fill) {
+  ctx.font = '15px "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = color.floor;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+}
+
+function arrow(x, y, dx, dy, width, fill) {
+  const length = Math.hypot(dx, dy);
+  if (length < 4) return;
+  const ux = dx / length, uy = dy / length, head = Math.min(12, length * 0.5) + width;
+  const tipX = x + dx, tipY = y + dy, baseX = tipX - ux * head, baseY = tipY - uy * head;
+  ctx.strokeStyle = ctx.fillStyle = fill;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(baseX, baseY);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(baseX - uy * head * 0.6, baseY + ux * head * 0.6);
+  ctx.lineTo(baseX + uy * head * 0.6, baseY - ux * head * 0.6);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawThinking() {
+  const { target, forces, near, threats } = pilot.view, { x, y } = player;
+
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 8]);
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = THINK.foes[1];
+  for (const [e, reach] of near) {            // 이 원 안에 들어오면 그 적에게서 멀어지려 합니다
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, reach, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = THINK.bullets[1];
+  for (const b of threats) {                  // 피하려는 총알과 그 진행선
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + b.vx / b.speed * 320, b.y + b.vy / b.speed * 320);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const b of threats) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 11, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  if (target) {                               // 겨누는 적
+    ctx.strokeStyle = color.gold;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, ENEMY.radius + 12, 0, TAU);
+    ctx.stroke();
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(target.x, target.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    label('표적', target.x, target.y - ENEMY.radius - 28, color.hero);
+  }
+
+  if (pilot.x || pilot.y) arrow(x, y, pilot.x * 66, pilot.y * 66, 9, color.hero);   // 모두 더해 실제로 가는 방향
+  for (const [name, [fx, fy]] of Object.entries(forces)) {
+    const m = Math.hypot(fx, fy);
+    if (m < 0.05) continue;
+    const length = Math.min(140, 34 + m * 45), [text, fill] = THINK[name];
+    arrow(x, y, fx / m * length, fy / m * length, 4, fill);
+    label(text, x + fx / m * (length + 30), y + fy / m * (length + 18), fill);
+  }
+  label(pilot.act, x, y - 64, color.hero);    // 지금 하는 일
 }
