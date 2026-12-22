@@ -6,7 +6,7 @@ function act(e, dt) {
   const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1;
   const sight = clearLine(e, player, 3);
   // 아군이 사선을 막고 있으면 쏘지 않고 옆으로 비켜섭니다
-  const blocked = role.gun && lab.friendlyFire && sight
+  const blocked = role.gun && friendly() && sight
     && enemies.some(o => o !== e && dist(o, e) < d && segmentDistance(o, e, player) < 26);
 
   let goal = player, want = 1;                // want: 1 다가감, -1 물러남, 0 제자리

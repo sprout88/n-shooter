@@ -1,7 +1,7 @@
-// 시뮬레이션 실험실의 값 조절 패널과 몰아서 돌리기
+// 교전 실험실의 값 조절 패널과 몰아서 돌리기
 
 /* ───────── 값 조절 패널 ─────────
-   시뮬레이션 실험실에서만 보입니다. 여기서 바꾼 값은 다른 실험실에 영향을 주지 않습니다.
+   교전 실험실에서만 보입니다. 여기서 바꾼 값은 다른 실험실에 영향을 주지 않습니다.
    live가 붙은 값은 판을 새로 시작하지 않고 바로 반영됩니다. */
 const TUNABLES = [
   '적 구성',
@@ -18,11 +18,13 @@ const TUNABLES = [
   { label: '조준 흔들림', obj: ENEMY, key: 'spread', min: 0, max: 0.5, step: 0.01 },
   { label: '회전 속도', obj: ENEMY, key: 'turn', min: 1, max: 10, step: 0.5 },
   { label: '총알 속도', obj: ENEMY, key: 'bulletSpeed', min: 200, max: 1200, step: 20 },
+  { label: '서로의 총알에 맞음', obj: SIM, key: 'friendly' },
   '사수',
   { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
   { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
   { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
   { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 500, step: 10 },
+  { label: '탄 부족 (적의 총을 주움)', obj: SIM, key: 'scarce' },
   '자동 조종',
   { label: '자동 조종', obj: AUTO, key: 'on', live: true },
   { label: '조준 오차', obj: AUTO, key: 'error', min: 0, max: 0.3, step: 0.01, live: true },

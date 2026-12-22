@@ -36,7 +36,14 @@ const ROLES = {                               // range는 다가와서 멈추는
   sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
 };
 const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
-const SIM = { gunner: 3, rusher: 2, flanker: 1, sentry: 0, waves: 1, cover: true, speed: 1, think: true };   // 시뮬레이션 실험실의 구성. think는 자동 조종의 판단을 화면에 그릴지
+const SIM = {                                 // 교전 실험실의 구성
+  gunner: 3, rusher: 2, flanker: 1, sentry: 0, waves: 1, cover: true,
+  friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
+  scarce: false,                              // 여분 탄을 SCARCE발만 주고, 쓰러진 적의 총에서 탄을 얻게 함
+  speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
+};
+const SCARCE = 12;
+const MOVED = { close: 'fight', horde: 'fight', sim: 'fight' };   // 합쳐진 예전 실험실의 주소
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
 };
@@ -54,24 +61,17 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
 /* ───────── 실험실 ─────────
    실험실마다 다른 상황을 차려 둡니다. 여기에 항목을 더하면 화면 위쪽에 탭이 생깁니다.
      id          주소 끝(#id)에 쓰입니다
-     targets     고정 타겟 수, shapes는 번갈아 놓을 모양
-     enemies     처음부터 있는 적. 역할별 수
-     waves       증원. at초가 지나거나 적이 다 쓰러지면 문으로 들어옵니다
+     targets     고정 타겟 수
+     panel       적의 수와 능력을 고르는 값 조절 패널과 자동 조종. 적 구성은 SIM을 따릅니다
+     enemies     패널이 없는 실험실에서 처음부터 있는 적. 역할별 수
+     waves       패널이 없는 실험실의 증원. at초가 지나거나 적이 다 쓰러지면 문으로 들어옵니다
      ammo        탄창과 재장전
-     friendlyFire 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
-     pickups     쓰러진 적의 총에서 탄을 얻음. reserve는 처음 가진 여분 탄
-     panel       값 조절 패널과 자동 조종
-     brain       신경망이 사수를 조종하고, 세대를 거치며 진화 */
+     brain       신경망이 사수를 조종하고, 세대를 거치며 진화
+     dodge       포탑이 쏘는 투사체를 피하기만 함 */
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
-  { id: 'fight', name: '교전', enemies: { gunner: 2, sentry: 1 } },
-  { id: 'close', name: '근접전', ammo: true, enemies: { rusher: 3, gunner: 1 } },
-  { id: 'horde', name: '일대다', ammo: true, friendlyFire: true, pickups: true, reserve: 12,
-    enemies: { gunner: 2, rusher: 1, flanker: 1 },
-    waves: [{ at: 8, spawn: { rusher: 2, flanker: 1 } }, { at: 18, spawn: { gunner: 2, rusher: 2 } }],
-    note: '탄이 모자랍니다. 쓰러진 적의 총을 밟아 탄을 얻으세요. 적은 서로의 총알에도 맞습니다.' },
-  { id: 'sim', name: '시뮬레이션', ammo: true, friendlyFire: true, panel: true,
-    note: '오른쪽 패널에서 값을 바꾸면 새 판이 시작됩니다.' },
+  { id: 'fight', name: '교전', ammo: true, panel: true,
+    note: '오른쪽 패널에서 적의 수와 능력을 바꾸면 새 판이 시작됩니다.' },
   { id: 'evolve', name: '진화', brain: true,
     enemies: { gunner: 3, rusher: 3, flanker: 1 }, waves: [{ at: 10, spawn: { gunner: 1, rusher: 2 } }],
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },

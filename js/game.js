@@ -17,9 +17,11 @@ let lab = LABS[0];                            // 지금 열려 있는 실험실
 const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
 const pendingCount = () => pending.reduce((n, w) => n + count(w.spawn), 0);
 const combat = () => !!(lab.panel || lab.enemies);
+const friendly = () => !!lab.panel && SIM.friendly;
+const scarce = () => !!lab.panel && SIM.scarce;
 const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
 
-// 시뮬레이션 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
+// 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
 const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry } : lab.enemies ?? {};
 const wallList = () => lab.panel && SIM.cover ? PILLARS : [];
 function waveList() {
@@ -33,7 +35,7 @@ function newGame() {
   clearTimeout(resultTimer);
   Object.assign(player, {
     x: world.w / 2, y: world.h / 2, hp: PLAYER.hp, hurt: 0, recoil: 0,
-    ammo: PLAYER.magazine, reserve: lab.reserve ?? Infinity, reloading: 0,
+    ammo: PLAYER.magazine, reserve: scarce() ? SCARCE : Infinity, reloading: 0,
     fireWait: 0,
   });
   aim();
@@ -60,7 +62,7 @@ function newGame() {
 // 실험실을 바꾸고 새 판을 시작합니다. 주소 끝에 적어 두어 새로고침해도 같은 실험실이 열립니다.
 function openLab(id, fresh = true) {
   stopEvolving();
-  lab = LABS.find(l => l.id === id) ?? LABS[0];
+  lab = LABS.find(l => l.id === (MOVED[id] ?? id)) ?? LABS[0];
   for (const b of $('labs').children) b.setAttribute('aria-pressed', b.dataset.lab === lab.id);
   try { history.replaceState(null, '', '#' + lab.id); } catch {}
   const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사'];

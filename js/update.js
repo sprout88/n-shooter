@@ -84,7 +84,7 @@ function update(dt) {
       const mine = b.from === 'player';
       const target = targets.find(t => surfaceDistance(t, b.x, b.y) < radius);
       // 사수의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
-      const enemy = enemies.find(e => (mine || (lab.friendlyFire && e !== b.owner))
+      const enemy = enemies.find(e => (mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
       if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, radius))) {
         b.dead = true;
@@ -151,7 +151,7 @@ function kill(e, angle) {
   sound.hit();
   burst(e.x, e.y, angle, 16, 13, 0, ['mark', 'mark', 'pale']);
   leaveStain(e.x, e.y, angle, 'mark');
-  if (lab.pickups && ROLES[e.role].gun) pickups.push({ x: e.x, y: e.y, angle: random(0, TAU) });   // 총을 떨어뜨립니다
+  if (scarce() && ROLES[e.role].gun) pickups.push({ x: e.x, y: e.y, angle: random(0, TAU) });   // 총을 떨어뜨립니다
   showScore();
   checkClear();
 }
