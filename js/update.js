@@ -47,6 +47,7 @@ function update(dt) {
   clock += dt;
   if (lab.dodge) dodgeUpdate(dt);
   if (piloted() && !over) lab.dodge ? dodgePilot() : lab.brain ? think(dt) : autopilot(dt);
+  if (over) pilot.x = pilot.y = 0;             // 판이 끝나면 자동 조종은 그 자리에 섭니다
   const fromX = player.x, fromY = player.y;
   if (over !== 'lost') movePlayer(dt);
   walk(gait, player.x - fromX, player.y - fromY, dt, true);
