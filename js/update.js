@@ -142,14 +142,13 @@ function removeTarget(t, angle) {
   checkClear();
 }
 
-// 적이 한 발 맞습니다. 버티면 잠깐 비틀거리며 멈춥니다.
+// 적이 한 발 맞습니다.
 function wound(e, angle) {
   e.hurt = 1;
   if (--e.hp <= 0) { kill(e, angle, false); return; }
   sound.wound();
   burst(e.x, e.y, angle, 5, 8, 0, ['mark']);
   rouse(e);
-  if (lab.stagger) e.stun = ENEMY.stagger;
 }
 
 function kill(e, angle, head) {

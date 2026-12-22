@@ -102,7 +102,7 @@ function makeEnemy(role, x, y, alert) {
     role, x, y, angle: facing, base: facing, sweep: random(0, TAU),   // 경계 전에는 base를 중심으로 두리번거립니다
     hp: ROLES[role].hp + ENEMY.toughness, recoil: 0, hurt: 0,
     cooldown: random(1, 2.2),                 // 나오자마자 쏘지 않도록 첫 발은 조금 기다립니다
-    strike: 0.35, stun: 0,                    // 주먹을 치기까지, 비틀거림이 끝나기까지 남은 시간
+    strike: 0.35,                             // 주먹을 치기까지 남은 시간
     alert, wake: 0,                           // wake는 동료의 경계를 알아채기까지 남은 시간
     side: rng() < 0.5 ? -1 : 1,       // 도는 방향
     gait: { phase: random(0, TAU), stride: 0, x: 0, y: 1 },

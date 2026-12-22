@@ -80,8 +80,7 @@ function moveEnemy(e, dt) {
   const fromX = e.x, fromY = e.y;
   e.recoil = Math.max(0, e.recoil - dt * 8);
   e.hurt = Math.max(0, e.hurt - dt * 5);
-  if (e.stun > 0) e.stun -= dt;
-  else if (!over) e.alert ? act(e, dt) : idle(e, dt);
+  if (!over) e.alert ? act(e, dt) : idle(e, dt);
 
   for (const other of [player, ...enemies]) { // 사수나 다른 적과 겹치면 밀려납니다
     if (other === e) continue;
