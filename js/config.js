@@ -20,7 +20,7 @@ const BULLET = { speed: 900, radius: 5 };
 const muzzle = r => r + BULLET.radius + 1;    // 총알이 나오는 곳: 반지름 r인 몸의 바로 바깥
 const PLAYER = {
   speed: 280, radius: 22, hp: 5,              // radius는 몸의 크기. 그려지는 원과 모든 충돌 판정이 이 값 하나를 씁니다. hp는 버티는 피격 수
-  magazine: 12, reload: 1.1,                  // 탄창 크기, 재장전 시간
+  magazine: 12, reload: 1.1, endless: false,  // 탄창 크기, 재장전 시간, 탄창 무한(켜면 재장전 없이 계속 쏩니다)
 };
 const ENEMY = {
   radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 사수와 떨어져 있는 최소 거리
@@ -66,12 +66,11 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
      panel       적의 수와 능력을 고르는 값 조절 패널과 자동 조종. 적 구성은 SIM을 따릅니다
      enemies     패널이 없는 실험실에서 처음부터 있는 적. 역할별 수
      waves       패널이 없는 실험실의 증원. at초가 지나거나 적이 다 쓰러지면 문으로 들어옵니다
-     ammo        탄창과 재장전
      brain       신경망이 사수를 조종하고, 세대를 거치며 진화
      dodge       포탑이 쏘는 투사체를 피하기만 함 */
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
-  { id: 'fight', name: '교전', ammo: true, panel: true,
+  { id: 'fight', name: '교전', panel: true,
     note: '오른쪽 패널에서 적의 수와 능력을 바꾸면 새 판이 시작됩니다.' },
   { id: 'evolve', name: '진화', brain: true,
     enemies: { gunner: 3, rusher: 3, flanker: 1 }, waves: [{ at: 10, spawn: { gunner: 1, rusher: 2 } }],

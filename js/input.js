@@ -11,7 +11,7 @@ addEventListener('keydown', e => {            // e.code라서 한글 입력 상�
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const onControl = /^(BUTTON|INPUT|SELECT)$/.test(e.target?.tagName);   // 버튼이나 패널에 초점이 있을 때
   if (e.code === 'Enter' && !onControl) newGame();
-  if (e.code === 'KeyR') lab.ammo ? reload() : newGame();   // 탄창이 없는 실험실에서는 예전처럼 다시 시작입니다
+  if (e.code === 'KeyR') limited() && !lab.dodge ? reload() : newGame();   // 재장전할 것이 없으면 다시 시작입니다
   if (e.code === 'KeyM') setMuted(!muted);
   const pick = LABS[/^Digit\d$/.test(e.code) ? (Number(e.code.slice(5)) + 9) % 10 : -1];   // 숫자 키로 실험실을 고릅니다. 0은 열 번째입니다
   if (pick) openLab(pick.id);

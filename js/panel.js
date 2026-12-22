@@ -79,6 +79,7 @@ const PLAYER_KNOBS = [
   { label: '탄속', obj: BULLET, key: 'speed', min: 200, max: 2000, step: 50 },
   { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
   { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
+  { label: '탄창 무한', obj: PLAYER, key: 'endless' },
 ];
 buildKnobs($('playerKnobs'), PLAYER_KNOBS);
 $('playerDefaults').addEventListener('click', () => {

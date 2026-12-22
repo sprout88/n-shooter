@@ -18,6 +18,7 @@ const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
 const pendingCount = () => pending.reduce((n, w) => n + count(w.spawn), 0);
 const combat = () => !!(lab.panel || lab.enemies);
 const friendly = () => !!lab.panel && SIM.friendly;
+const limited = () => !PLAYER.endless;        // 탄창을 쓰는지. 왼쪽 패널의 '탄창 무한'이 꺼져 있을 때입니다
 const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
 
 // 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
@@ -63,9 +64,6 @@ function openLab(id, fresh = true) {
   lab = LABS.find(l => l.id === (MOVED[id] ?? id)) ?? LABS[0];
   for (const b of $('labs').children) b.setAttribute('aria-pressed', b.dataset.lab === lab.id);
   try { history.replaceState(null, '', '#' + lab.id); } catch {}
-  const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사'];
-  if (lab.ammo) keys.push('R 재장전');
-  $('keys').textContent = lab.brain ? '신경망이 사수를 조종합니다.' : keys.join(' · ') + '.';
   $('note').textContent = lab.note ?? '';
   $('panel').hidden = !lab.panel;
   $('brainPanel').hidden = !lab.brain;
@@ -144,7 +142,9 @@ function showScore() {
   if (quiet) return;
   $('hpBox').hidden = !combat();
   $('hp').textContent = Math.max(0, player.hp);
-  $('ammoBox').hidden = !lab.ammo;
+  const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사', ...(limited() ? ['R 재장전'] : [])];
+  $('keys').textContent = lab.brain ? '신경망이 사수를 조종합니다.' : keys.join(' · ') + '.';
+  $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 타겟';
   $('left').textContent = lab.dodge ? `${dodge.dodged}/${dodge.tries}` : targets.length + enemies.length + pendingCount();
