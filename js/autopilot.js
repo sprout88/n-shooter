@@ -24,6 +24,7 @@ const UTIL = {
   soon: 0.3,      // 급함을 재는 바닥값 (초)
   commit: 2,      // 쏘던 적을 계속 쏘는 값. 화력을 모아야 적의 수가 빨리 줄어듭니다
   close: 3,       // 가까운 적일수록 더하는 값
+  dodge: false,   // 총알을 피하는지. 유틸리티는 피하지 않고, 쏘기 전에 경직시키는 것으로만 막습니다
 };
 function utilityTarget() {
   const coming = new Map();                   // 적마다, 이미 날아가고 있는 내 총알의 수
@@ -68,7 +69,7 @@ function utilityTarget() {
 }
 
 /* 자동 조종: 사람 대신 규칙이 플레이어를 움직입니다. 두 실험실 모두 사람이 정해 둔 규칙 기반입니다.
-   표적을 골라 겨누고, 적과 날아오는 총알에서 멀어지며, 탄이 떨어지면 재장전합니다.
+   표적을 골라 겨누고, 적과 날아오는 총알에서 멀어지며(총알은 최근접만), 탄이 떨어지면 재장전합니다.
    표적 고르는 법만 실험실마다 다릅니다 (최근접: 가장 가까운 적, 유틸리티: 점수가 가장 높은 적).
    이번 걸음에 무엇을 보고 어떻게 정했는지는 pilot.view에 남겨, 화면에 그려 보일 수 있게 합니다. */
 function autopilot(dt) {
@@ -86,8 +87,8 @@ function autopilot(dt) {
     near.push([e, reach]);
     push('foes', (player.x - e.x) / d * (reach - d) / reach * 2, (player.y - e.y) / d * (reach - d) / reach * 2);
   }
-  for (const b of bullets) {                  // 날아오는 총알의 진행선에서 옆으로 비킵니다
-    if (b.from !== 'enemy') continue;
+  for (const b of bullets) {                  // 날아오는 총알의 진행선에서 옆으로 비킵니다 (최근접만)
+    if (b.from !== 'enemy' || !UTIL.dodge && lab.pilot === 'utility') continue;
     const rx = player.x - b.x, ry = player.y - b.y;
     const along = (rx * b.vx + ry * b.vy) / b.speed, side = (rx * b.vy - ry * b.vx) / b.speed;
     if (along < 0 || along > 320 || Math.abs(side) > 60) continue;

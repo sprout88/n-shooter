@@ -68,7 +68,7 @@ const LABS = [
   { id: 'rule', name: '최근접 규칙 기반', panel: true, pilot: 'rule',
     note: '정해 둔 규칙이 조종합니다. 가장 가까운 적부터 쏘고, 적과 총알에서 멀어집니다.' },
   { id: 'utility', name: '유틸리티 규칙 기반', panel: true, pilot: 'utility',
-    note: '정해 둔 규칙이 조종합니다. 적마다 한 발의 이득을 점수로 매겨 가장 높은 적을 쏩니다. 경직된 적은 미뤄 두고 여러 적을 번갈아 묶습니다.' },
+    note: '정해 둔 규칙이 조종합니다. 적마다 한 발의 이득을 점수로 매겨 가장 높은 적을 쏩니다. 총알은 피하지 않고, 쏘기 전에 경직시켜 막습니다.' },
   { id: 'evolve', name: '진화 알고리즘', panel: true, brain: true,
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
   { id: 'dodge', name: '투사체', dodge: true,
