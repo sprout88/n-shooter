@@ -24,7 +24,7 @@ function shape(x, y, r, sides, angle, fill) {
   ctx.fill();
 }
 
-// 바닥에는 격자와 벽, 흔적을 그립니다. 벽은 두께(WALL) 그대로 칠한 띠라서, 칠해진 곳이 곧 막히는 곳입니다.
+// 바닥에는 격자와 흔적, 벽 위치를 알려 주는 테두리만 그립니다.
 function drawFloor() {
   const { w, h } = world;
   ctx.fillStyle = color.floor;
@@ -37,20 +37,6 @@ function drawFloor() {
     for (let y = h / 2 % GRID; y < h - WALL; y += GRID) if (y > WALL) { ctx.moveTo(WALL, y); ctx.lineTo(w - WALL, y); }
     ctx.stroke();
   }
-  ctx.beginPath();                            // 벽: 방을 두른 짙은 띠. 안쪽 구멍은 반대 방향으로 돌려 비웁니다
-  ctx.rect(0, 0, w, h);
-  ctx.moveTo(WALL, WALL);
-  ctx.lineTo(WALL, h - WALL);
-  ctx.lineTo(w - WALL, h - WALL);
-  ctx.lineTo(w - WALL, WALL);
-  ctx.closePath();
-  ctx.fillStyle = color.tile;
-  ctx.fill();
-  ctx.globalAlpha = 0.35;                     // 벽 윗면의 가는 선 하나로 두께감을 줍니다
-  ctx.strokeStyle = color.pale;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(WALL / 2, WALL / 2, w - WALL, h - WALL);
-  ctx.globalAlpha = 1;
   if (LOOK.traces && marks.length) {          // 흔적은 수백 개가 쌓이므로, 색과 진하기가 같은 것끼리 모아 한 번에 칠합니다
     const groups = new Map();
     for (const m of marks) {
@@ -72,6 +58,9 @@ function drawFloor() {
     }
     ctx.globalAlpha = 1;
   }
+  ctx.strokeStyle = color.line;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(WALL, WALL, w - WALL * 2, h - WALL * 2);
 }
 
 function drawTarget(t) {
