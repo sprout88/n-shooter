@@ -25,7 +25,7 @@ function act(e, dt) {
   const sight = clearLine(e, player, 3);
   // 아군이 사선을 막고 있으면 쏘지 않고 옆으로 비켜섭니다
   const blocked = role.gun && lab.friendlyFire && sight
-    && enemies.some(o => o !== e && !(o.held > 0) && dist(o, e) < d && segmentDistance(o, e, player) < 26);
+    && enemies.some(o => o !== e && dist(o, e) < d && segmentDistance(o, e, player) < 26);
 
   let goal = player, want = 1;                // want: 1 다가감, -1 물러남, 0 제자리
   if (e.role === 'flanker') {                 // 사수 둘레를 한 방향으로 돕니다
@@ -67,12 +67,12 @@ function act(e, dt) {
       sound.enemyShot();
     }
   } else if (d >= ENEMY.strikeReach) {
-    e.strike = 0.35;                          // 닿는 거리에 들어온 뒤 잠깐 준비하고 칩니다. 그 틈에 밀칠 수 있습니다
+    e.strike = 0.35;                          // 닿는 거리에 들어온 뒤 잠깐 준비하고 칩니다
   } else if ((e.strike -= dt) <= 0) {
     e.strike = ENEMY.strikeEvery;
     e.recoil = 1;
-    sound.shove();
-    if (player.roll <= 0) hurtPlayer(Math.atan2(dy, dx));
+    sound.punch();
+    hurtPlayer(Math.atan2(dy, dx));
   }
 }
 
@@ -80,18 +80,7 @@ function moveEnemy(e, dt) {
   const fromX = e.x, fromY = e.y;
   e.recoil = Math.max(0, e.recoil - dt * 8);
   e.hurt = Math.max(0, e.hurt - dt * 5);
-  e.x += e.kx * dt;                           // 밀쳐지거나 맞아서 밀려나는 움직임
-  e.y += e.ky * dt;
-  e.kx *= 1 - Math.min(1, 6 * dt);
-  e.ky *= 1 - Math.min(1, 6 * dt);
-  if (e.held > 0) {                           // 붙잡힌 적은 사수 앞에 끌려다닙니다
-    e.x = player.x + Math.cos(player.angle) * (PLAYER.radius + ENEMY.radius);
-    e.y = player.y + Math.sin(player.angle) * (PLAYER.radius + ENEMY.radius);
-    e.angle = player.angle;
-    return;
-  }
-  if (e.down > 0) { if ((e.down -= dt) <= 0) e.stun = 0.25; }
-  else if (e.stun > 0) e.stun -= dt;
+  if (e.stun > 0) e.stun -= dt;
   else if (!over) e.alert ? act(e, dt) : idle(e, dt);
 
   for (const other of [player, ...enemies]) { // 사수나 다른 적과 겹치면 밀려납니다

@@ -4,11 +4,11 @@
    가장 위험한 적을 겨누고, 적과 날아오는 총알에서 멀어지며, 탄이 떨어지면 재장전합니다.
    이번 걸음에 무엇을 보고 어떻게 정했는지는 pilot.view에 남겨, 화면에 그려 보일 수 있게 합니다. */
 function autopilot(dt) {
-  const foes = enemies.filter(e => !(e.held > 0));
+  const foes = enemies;
   let target = null, least = Infinity;
   for (const e of foes) {                     // 보이는 적 가운데 가깝고 위험한 쪽부터
     if (!clearLine(player, e, 2)) continue;
-    const score = dist(player, e) - (e.role === 'rusher' ? 120 : 0) - (e.down > 0 ? 60 : 0);
+    const score = dist(player, e) - (e.role === 'rusher' ? 120 : 0);
     if (score < least) { least = score; target = e; }
   }
 
@@ -16,7 +16,6 @@ function autopilot(dt) {
   const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0], seek: [0, 0], ammo: [0, 0] };
   const push = (name, x, y) => { forces[name][0] += x; forces[name][1] += y; };
   const near = [], threats = [];
-  let dodge = false;
 
   for (const e of foes) {                     // 가까운 적에게서 멀어집니다
     const d = dist(player, e) || 1, reach = e.role === 'rusher' ? 260 : 170;
@@ -32,7 +31,6 @@ function autopilot(dt) {
     threats.push(b);
     const k = (1 - Math.abs(side) / 60) * 2.5 * (side >= 0 ? 1 : -1);
     push('bullets', b.vy / b.speed * k, -b.vx / b.speed * k);
-    if (along < 90 && Math.abs(side) < 26) dodge = true;
   }
   const margin = 90;                          // 구석에 몰리지 않게 벽에서 떨어집니다
   push('walls',
@@ -63,11 +61,7 @@ function autopilot(dt) {
   if (target) {
     const turn = wrap(Math.atan2(target.y - player.y, target.x - player.x) + pilot.jitter - player.angle);
     player.angle += clamp(turn, -AUTO.turn * dt, AUTO.turn * dt);
-    const close = lab.melee && target.down <= 0 && dist(player, target) < PLAYER.shoveReach * 0.85;
-    if (close && Math.abs(turn) < 0.8 && player.shove <= 0) {
-      shove();
-      say('밀치기');
-    } else if (Math.abs(turn) < 0.05 && player.fireWait <= 0 && player.reloading <= 0) {
+    if (Math.abs(turn) < 0.05 && player.fireWait <= 0 && player.reloading <= 0) {
       if (!lab.ammo || player.ammo) say('발사');
       fire();
       player.fireWait = AUTO.fireEvery;
@@ -75,9 +69,5 @@ function autopilot(dt) {
     }
   }
   if (lab.ammo && (!player.ammo || (!target && player.ammo < PLAYER.magazine))) reload();
-  if (dodge && lab.roll && player.roll <= 0 && player.rollWait <= 0 && !player.shield) {
-    roll();
-    say('구르기');
-  }
   pilot.view = { target, forces, near, threats };
 }

@@ -1,4 +1,4 @@
-// 사수의 동작: 조준, 발사, 재장전, 밀치기, 붙잡기, 구르기
+// 사수의 동작: 조준, 발사, 재장전
 
 /* ───────── 사수의 동작 ───────── */
 function aimAt(e) {
@@ -16,7 +16,7 @@ function aim() {
 }
 
 function fire() {
-  if (over || player.roll > 0) return;        // 판이 끝났거나 구르는 중에는 쏘지 않습니다
+  if (over) return;                           // 판이 끝난 뒤에는 쏘지 않습니다
   if (lab.ammo) {
     if (player.reloading > 0) return;
     if (!player.ammo) { sound.empty(); reload(); return; }
@@ -48,62 +48,6 @@ function finishReload() {
   player.reloading = 0;
   sound.ready();
   showScore();
-}
-
-// 앞쪽 가까이에 있는 적들입니다.
-const inFront = (reach, arc) => enemies.filter(e => !(e.held > 0) && dist(e, player) < reach
-  && Math.abs(wrap(Math.atan2(e.y - player.y, e.x - player.x) - player.angle)) < arc);
-
-// 밀려나 넘어집니다. 넘어진 동안에는 아무것도 못 합니다.
-function knock(e, angle) {
-  e.kx = Math.cos(angle) * 520;
-  e.ky = Math.sin(angle) * 520;
-  e.down = ENEMY.down;
-  e.stun = 0;
-  e.hurt = 1;
-}
-
-// 앞의 적을 밀쳐 넘어뜨립니다. 아직 모르는 적은 그대로 쓰러집니다. 붙잡은 적이 있으면 그 적을 밀어냅니다.
-function shove() {
-  if (!lab.melee || over || player.shove > 0 || player.roll > 0) return;
-  player.shove = PLAYER.shoveEvery;
-  player.push = 1;
-  sound.shove();
-  if (player.shield) {
-    player.shield.held = 0;
-    knock(player.shield, player.angle);
-    player.shield = null;
-    return;
-  }
-  for (const e of inFront(PLAYER.shoveReach, PLAYER.shoveArc)) {
-    if (e.alert) knock(e, Math.atan2(e.y - player.y, e.x - player.x));
-    else kill(e, player.angle, false);
-  }
-}
-
-// 앞의 적을 붙잡아 방패로 씁니다. 적의 총알은 붙잡힌 적이 대신 맞습니다. 한 번 더 누르면 밀어냅니다.
-function grab() {
-  if (!lab.grab || over || player.roll > 0) return;
-  if (player.shield) { shove(); return; }
-  const near = inFront(PLAYER.shoveReach, PLAYER.shoveArc).sort((a, b) => dist(a, player) - dist(b, player))[0];
-  if (!near) return;
-  near.held = PLAYER.holdTime;
-  near.stun = near.down = near.kx = near.ky = 0;
-  near.alert = true;
-  player.shield = near;
-  sound.grab();
-}
-
-// 가는 방향(멈춰 있으면 조준 방향)으로 짧게 구릅니다. 구르는 동안에는 맞지 않습니다.
-function roll() {
-  if (!lab.roll || over || player.roll > 0 || player.rollWait > 0 || player.shield) return;
-  let [dx, dy] = steer();
-  if (!dx && !dy) { dx = Math.cos(player.angle); dy = Math.sin(player.angle); }
-  player.rx = dx;
-  player.ry = dy;
-  player.roll = PLAYER.rollTime;
-  player.rollWait = PLAYER.rollEvery;
-  sound.roll();
 }
 
 // 이동 방향입니다. 길이는 0 또는 1이라 대각선도 같은 속도가 됩니다.

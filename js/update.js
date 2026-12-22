@@ -2,8 +2,7 @@
 
 /* ───────── 업데이트 ───────── */
 function movePlayer(dt) {
-  let [dx, dy] = steer(), speed = PLAYER.speed * (player.shield ? PLAYER.shieldSpeed : 1);
-  if (player.roll > 0) { dx = player.rx; dy = player.ry; speed = PLAYER.rollSpeed; }
+  const [dx, dy] = steer(), speed = PLAYER.speed;
   if (!dx && !dy) return;
   const edge = WALL + PLAYER.radius;
   const next = { x: player.x + dx * speed * dt, y: player.y + dy * speed * dt };
@@ -17,13 +16,11 @@ function movePlayer(dt) {
       next.y += ny / n * depth;
     }
     pushOutWalls(next, PLAYER.radius);
-    if (player.roll <= 0) {                   // 적의 몸은 뚫고 지나갈 수 없습니다. 구를 때만 빠져나갑니다
-      for (const e of enemies) {
-        const sx = next.x - e.x, sy = next.y - e.y, gap = Math.hypot(sx, sy) || 1, need = PLAYER.radius + ENEMY.radius;
-        if (e.held > 0 || gap >= need) continue;
-        next.x += sx / gap * (need - gap);
-        next.y += sy / gap * (need - gap);
-      }
+    for (const e of enemies) {                // 적의 몸은 뚫고 지나갈 수 없습니다
+      const sx = next.x - e.x, sy = next.y - e.y, gap = Math.hypot(sx, sy) || 1, need = PLAYER.radius + ENEMY.radius;
+      if (gap >= need) continue;
+      next.x += sx / gap * (need - gap);
+      next.y += sy / gap * (need - gap);
     }
     next.x = clamp(next.x, edge, world.w - edge);
     next.y = clamp(next.y, edge, world.h - edge);
@@ -55,15 +52,8 @@ function update(dt) {
   walk(gait, player.x - fromX, player.y - fromY, dt, true);
   player.recoil = Math.max(0, player.recoil - dt * 8);
   player.hurt = Math.max(0, player.hurt - dt * 5);
-  player.push = Math.max(0, player.push - dt * 5);
-  for (const timer of ['shove', 'roll', 'rollWait', 'fireWait']) player[timer] = Math.max(0, player[timer] - dt);
+  player.fireWait = Math.max(0, player.fireWait - dt);
   if (player.reloading > 0 && (player.reloading -= dt) <= 0) finishReload();
-  const shield = player.shield;
-  if (shield && (shield.held -= dt) <= 0) {   // 오래 붙잡고 있으면 뿌리치고 빠져나갑니다
-    shield.held = 0;
-    shield.stun = 0.3;
-    player.shield = null;
-  }
 
   if (!over && pending.length) {              // 증원은 때가 되거나, 방이 비고 조금 뒤에 들어옵니다
     if (!enemies.length) pending[0].at = Math.min(pending[0].at, clock + 1.2);
@@ -92,7 +82,7 @@ function update(dt) {
       const mine = b.from === 'player';
       const target = targets.find(t => surfaceDistance(t, b.x, b.y) < BULLET.radius);
       // 사수의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
-      const enemy = enemies.find(e => (mine ? !(e.held > 0) : e !== b.owner && (lab.friendlyFire || e.held > 0))
+      const enemy = enemies.find(e => (mine || (lab.friendlyFire && e !== b.owner))
         && near(e, ENEMY.radius + BULLET.radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
       if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, BULLET.radius))) {
         b.dead = true;
@@ -108,9 +98,9 @@ function update(dt) {
         // 총알이 중심을 얼마나 비껴 지나가는지로 머리에 맞았는지 가립니다
         const off = Math.abs((enemy.x - b.x) * Math.sin(b.angle) - (enemy.y - b.y) * Math.cos(b.angle));
         const head = mine && lab.headshots && off < PLAYER.headRadius;
-        if (head || (mine && lab.melee && enemy.down > 0)) kill(enemy, b.angle, head);
+        if (head) kill(enemy, b.angle, true);
         else wound(enemy, b.angle);
-      } else if (!mine && !over && player.roll <= 0 && near(player, PLAYER.radius + BULLET.radius)) {
+      } else if (!mine && !over && near(player, PLAYER.radius + BULLET.radius)) {
         b.dead = true;
         hurtPlayer(b.angle);
       }
@@ -150,22 +140,18 @@ function removeTarget(t, angle) {
   checkClear();
 }
 
-// 적이 한 발 맞습니다. 버티면 비틀거리며 조금 밀려납니다.
+// 적이 한 발 맞습니다. 버티면 잠깐 비틀거리며 멈춥니다.
 function wound(e, angle) {
   e.hurt = 1;
   if (--e.hp <= 0) { kill(e, angle, false); return; }
   sound.wound();
   burst(e.x, e.y, angle, 5, 8, 0, ['mark']);
   rouse(e);
-  if (!lab.stagger || e.held > 0) return;
-  e.stun = ENEMY.stagger;
-  e.kx += Math.cos(angle) * 160;
-  e.ky += Math.sin(angle) * 160;
+  if (lab.stagger) e.stun = ENEMY.stagger;
 }
 
 function kill(e, angle, head) {
   enemies = enemies.filter(other => other !== e);
-  if (player.shield === e) player.shield = null;
   head ? sound.head() : sound.hit();
   burst(e.x, e.y, angle, 16, 13, 0, head ? ['gold', 'mark', 'pale'] : ['mark', 'mark', 'pale']);
   leaveStain(e.x, e.y, angle, 'mark');

@@ -33,7 +33,7 @@ function newGame() {
   Object.assign(player, {
     x: world.w / 2, y: world.h / 2, hp: PLAYER.hp, hurt: 0, recoil: 0,
     ammo: PLAYER.magazine, reserve: lab.reserve ?? Infinity, reloading: 0,
-    shove: 0, push: 0, roll: 0, rollWait: 0, rx: 0, ry: 0, shield: null, fireWait: 0,
+    fireWait: 0,
   });
   aim();
   walls = wallList().map(([fx, fy, w, h]) => ({ x: fx * world.w, y: fy * world.h, w, h }));
@@ -63,9 +63,6 @@ function openLab(id, fresh = true) {
   try { history.replaceState(null, '', '#' + lab.id); } catch {}
   const keys = ['WASD 이동', '클릭 발사'];
   if (lab.ammo) keys.push('R 재장전');
-  if (lab.melee) keys.push('F 밀치기');
-  if (lab.grab) keys.push('E 붙잡기');
-  if (lab.roll) keys.push('Space 구르기');
   $('keys').textContent = lab.brain ? '신경망이 사수를 조종합니다.' : keys.join(' · ') + '.';
   $('note').textContent = lab.note ?? '';
   $('panel').hidden = !lab.panel;
@@ -103,7 +100,7 @@ function makeEnemy(role, x, y, alert) {
     role, x, y, angle: facing, base: facing, sweep: random(0, TAU),   // 경계 전에는 base를 중심으로 두리번거립니다
     hp: ROLES[role].hp + ENEMY.toughness, recoil: 0, hurt: 0,
     cooldown: random(1, 2.2),                 // 나오자마자 쏘지 않도록 첫 발은 조금 기다립니다
-    strike: 0.35, stun: 0, down: 0, held: 0, kx: 0, ky: 0,   // 주먹 준비, 비틀거림, 넘어짐, 붙잡힘의 남은 시간과 밀려나는 속도
+    strike: 0.35, stun: 0,                    // 주먹을 치기까지, 비틀거림이 끝나기까지 남은 시간
     alert, wake: 0,                           // wake는 동료의 경계를 알아채기까지 남은 시간
     side: rng() < 0.5 ? -1 : 1,       // 도는 방향
     gait: { phase: random(0, TAU), stride: 0, x: 0, y: 1 },

@@ -163,7 +163,6 @@ function drawEnemy(e) {
     ctx.fillStyle = color.mark;
     ctx.fill();
   }
-  ctx.globalAlpha = e.down > 0 ? 0.5 : 1;     // 넘어진 적은 흐리게
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
   drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
   // 총알의 진행선이 이 가운데 원을 지나가면 한 발에 쓰러집니다
@@ -180,20 +179,8 @@ function draw() {
   for (const b of bullets) drawBullet(b, b.from === 'enemy' ? color.mark : color.hero);
   enemies.forEach(drawEnemy);
   if (alive) {
-    ctx.globalAlpha = player.roll > 0 ? 0.45 : 1;   // 구르는 동안은 맞지 않으므로 흐리게
     drawActor(player, PLAYER.radius, player.hurt > 0.4 ? color.mark : color.hero, color.face);
-    ctx.globalAlpha = 1;
     ctx.lineCap = 'round';
-    if (player.push > 0) {                    // 밀치기: 닿는 거리까지 퍼지는 호
-      const from = PLAYER.radius + 4;
-      ctx.globalAlpha = player.push * 0.7;
-      ctx.strokeStyle = color.pale;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, from + (1 - player.push) * (PLAYER.shoveReach - from), player.angle - PLAYER.shoveArc, player.angle + PLAYER.shoveArc);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
     if (player.reloading > 0) {               // 재장전: 차오르는 금색 고리
       ctx.strokeStyle = color.gold;
       ctx.lineWidth = 5;

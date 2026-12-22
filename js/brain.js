@@ -12,9 +12,9 @@ const BRAIN = {
 const SENSES = [
   ...[1, 2, 3].flatMap(n => [`적${n} 좌우`, `적${n} 앞뒤`, `적${n} 가까움`, `적${n} 돌격형`]),
   ...[1, 2].flatMap(n => [`총알${n} 좌우`, `총알${n} 앞뒤`, `총알${n} 가까움`, `총알${n} 빗나감`]),
-  '벽 앞', '벽 오른쪽', '벽 뒤', '벽 왼쪽', '밀치기 준비', '구르기 준비', '체력',
+  '벽 앞', '벽 오른쪽', '벽 뒤', '벽 왼쪽', '체력',
 ];
-const ACTS = ['앞뒤 이동', '좌우 이동', '몸 돌리기', '발사', '밀치기', '구르기'];
+const ACTS = ['앞뒤 이동', '좌우 이동', '몸 돌리기', '발사'];
 const GENES = (SENSES.length + 1) * BRAIN.hidden + (BRAIN.hidden + 1) * ACTS.length;   // +1은 편향
 const BRAIN_KEY = 'n-shooter-lab.brain';
 
@@ -46,7 +46,7 @@ function sense() {
     const a = Math.atan2(o.y - player.y, o.x - player.x) - player.angle;
     return [Math.sin(a), Math.cos(a)];
   };
-  const foes = enemies.filter(e => !(e.held > 0)).sort((a, b) => dist(a, player) - dist(b, player));
+  const foes = [...enemies].sort((a, b) => dist(a, player) - dist(b, player));
   for (let i = 0; i < 3; i++) {
     const e = foes[i];
     if (e) input.push(...bearing(e), 1 - Math.min(dist(e, player), 600) / 600, e.role === 'rusher' ? 1 : 0);
@@ -71,7 +71,7 @@ function sense() {
     const ty = uy > 0 ? (world.h - WALL - player.y) / uy : uy < 0 ? (WALL - player.y) / uy : Infinity;
     input.push(1 - Math.min(tx, ty, 300) / 300);
   }
-  input.push(player.shove <= 0 ? 1 : 0, player.rollWait <= 0 ? 1 : 0, player.hp / PLAYER.hp);
+  input.push(player.hp / PLAYER.hp);
   return input;
 }
 
@@ -97,7 +97,7 @@ function forward(genome, input) {
 // 신경망의 출력을 사수의 행동으로 옮깁니다. autopilot과 같은 자리에서 불립니다.
 function think(dt) {
   const view = brain.view = forward(brain.current, sense());
-  const [ahead, right, turn, shoot, push, tumble] = view.out;
+  const [ahead, right, turn, shoot] = view.out;
   const cos = Math.cos(player.angle), sin = Math.sin(player.angle);
   const mx = cos * ahead - sin * right, my = sin * ahead + cos * right, m = Math.hypot(mx, my);
   pilot.x = m > 0.2 ? mx / Math.max(1, m) : 0;
@@ -107,8 +107,6 @@ function think(dt) {
     fire();
     player.fireWait = AUTO.fireEvery;
   }
-  if (push > 0.5) shove();
-  if (tumble > 0.5) roll();
 }
 
 /* ───────── 진화 ───────── */
@@ -366,7 +364,7 @@ function drawNet() {
   view.hidden.forEach((value, i) => node(x[1], yHid(i), value, 5.5));
   g.textAlign = 'left';
   ACTS.forEach((name, i) => {
-    const value = view.out[i], on = i < 3 ? Math.abs(value) > 0.2 : value > (i === 3 ? 0 : 0.5);   // 지금 그 행동을 하는지
+    const value = view.out[i], on = i < 3 ? Math.abs(value) > 0.2 : value > 0;   // 지금 그 행동을 하는지
     node(x[2], yOut(i), value, 6.5);
     g.fillStyle = on ? INK : FAINT;
     g.fillText(name, x[2] + 11, yOut(i));

@@ -4,8 +4,7 @@
 addEventListener('pointermove', aimAt);
 canvas.addEventListener('pointerdown', e => {
   aimAt(e);
-  if (e.button === 0) fire();                 // 왼쪽 버튼은 발사, 오른쪽 버튼은 밀치기
-  if (e.button === 2) shove();
+  if (e.button === 0) fire();                 // 왼쪽 버튼만
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {            // e.code라서 한글 입력 상태에서도 동작합니다
@@ -14,9 +13,6 @@ addEventListener('keydown', e => {            // e.code라서 한글 입력 상�
   if (e.code === 'Enter' && !onControl) newGame();
   if (e.code === 'KeyR') lab.ammo ? reload() : newGame();   // 탄창이 없는 실험실에서는 예전처럼 다시 시작입니다
   if (e.code === 'KeyM') setMuted(!muted);
-  if (e.code === 'KeyF') shove();
-  if (e.code === 'KeyE') grab();
-  if (e.code === 'Space' && lab.roll && !onControl) { e.preventDefault(); roll(); }
   const pick = LABS[/^Digit[1-9]$/.test(e.code) ? e.code.slice(5) - 1 : -1];   // 숫자 키로 실험실을 고릅니다
   if (pick) openLab(pick.id);
   if (e.code in MOVE_KEYS) held.add(e.code);

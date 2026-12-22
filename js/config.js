@@ -22,16 +22,13 @@ const PLAYER = {
   speed: 280, radius: 22, hp: 5,              // radius는 몸의 크기. 그려지는 원과 모든 충돌 판정이 이 값 하나를 씁니다. hp는 버티는 피격 수
   magazine: 12, reload: 1.1, pickup: 6,       // 탄창 크기, 재장전 시간, 떨어진 총 하나에서 얻는 탄 수
   headRadius: 9,                              // 총알이 적의 중심을 이만큼 가까이 지나가면 머리에 맞은 것으로 칩니다
-  shoveReach: 84, shoveArc: 1.1, shoveEvery: 0.55,   // 밀치기가 닿는 거리, 좌우 각도, 다시 쓰기까지의 시간
-  holdTime: 4, shieldSpeed: 0.6,              // 적을 붙잡고 있을 수 있는 시간, 붙잡은 동안의 이동 속도 배율
-  rollSpeed: 720, rollTime: 0.26, rollEvery: 0.9,    // 구르기 속도, 지속 시간, 다시 쓰기까지의 시간
 };
 const ENEMY = {
   radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 사수와 떨어져 있는 최소 거리
   turn: 3,                                    // 초당 몸을 돌리는 각도. 낮을수록 조준이 굼뜹니다
   spread: 0.12, bulletSpeed: 520,             // 조준이 흔들리는 폭, 총알 속도(사수의 총알보다 느려서 보고 피할 수 있습니다)
   pace: 1, fireScale: 1, toughness: 0,        // 이동 속도 배율, 발사 간격 배율, 모든 적에게 더하는 체력
-  stagger: 0.45, down: 1.6,                   // 맞고 비틀거리는 시간, 밀쳐져 넘어져 있는 시간
+  stagger: 0.45,                              // 맞고 비틀거리며 멈춰 있는 시간
   strikeReach: 60, strikeEvery: 0.9,          // 돌격형이 주먹을 휘두르는 거리와 간격
   viewRange: 430, viewArc: 1, hearRange: 520, // 경계 전 적이 보는 거리, 좌우 시야각, 총소리를 듣는 거리
 };
@@ -64,30 +61,29 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
      waves       증원. at초가 지나거나 적이 다 쓰러지면 문으로 들어옵니다
      walls       엄폐물 배치
      ammo        탄창과 재장전          headshots  정중앙을 맞히면 한 발
-     stagger     맞은 적이 비틀거림      melee      밀치기, 넘어진 적은 한 발
-     grab        적을 붙잡아 방패로      roll       구르기
+     stagger     맞은 적이 잠깐 비틀거리며 멈춤
      friendlyFire 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
      pickups     쓰러진 적의 총에서 탄을 얻음. reserve는 처음 가진 여분 탄
      stealth     적이 보거나 듣기 전에는 경계하지 않음
      panel       값 조절 패널과 자동 조종
      brain       신경망이 사수를 조종하고, 세대를 거치며 진화 */
-const FULL = { ammo: true, headshots: true, stagger: true, melee: true, grab: true };
+const FULL = { ammo: true, headshots: true, stagger: true };
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
   { id: 'crowd', name: '밀집', targets: 18, shapes: [{ sides: 0, r: 20 }, { sides: 3, r: 26 }, { sides: 4, r: 24 }, { sides: 6, r: 22 }] },
   { id: 'empty', name: '빈 방' },
   { id: 'fight', name: '교전', enemies: { gunner: 3 } },
   { id: 'close', name: '근접전', ...FULL, enemies: { rusher: 3, gunner: 1 },
-    note: '몸통은 비틀거리게만 하고, 정중앙을 맞히면 한 발입니다. 밀쳐 넘어뜨린 적도 한 발에 끝납니다.' },
+    note: '몸통은 비틀거리게만 하고, 정중앙을 맞히면 한 발입니다.' },
   { id: 'horde', name: '일대다', ...FULL, friendlyFire: true, pickups: true, reserve: 12,
     enemies: { gunner: 2, rusher: 1, flanker: 1 },
     waves: [{ at: 8, spawn: { rusher: 2, flanker: 1 } }, { at: 18, spawn: { gunner: 2, rusher: 2 } }],
     note: '탄이 모자랍니다. 쓰러진 적의 총을 밟아 탄을 얻으세요. 적은 서로의 총알에도 맞습니다.' },
-  { id: 'cover', name: '엄폐', ...FULL, roll: true, stealth: true, walls: PILLARS, enemies: { gunner: 4 },
-    note: '적은 보거나 총소리를 듣기 전에는 모릅니다. 모르는 적은 밀치기 한 번에 조용히 쓰러집니다.' },
-  { id: 'sim', name: '시뮬레이션', ...FULL, roll: true, friendlyFire: true, panel: true,
+  { id: 'cover', name: '엄폐', ...FULL, stealth: true, walls: PILLARS, enemies: { gunner: 4 },
+    note: '적은 보거나 총소리를 듣기 전에는 모릅니다.' },
+  { id: 'sim', name: '시뮬레이션', ...FULL, friendlyFire: true, panel: true,
     note: '오른쪽 패널에서 값을 바꾸면 새 판이 시작됩니다.' },
-  { id: 'evolve', name: '진화', headshots: true, stagger: true, melee: true, roll: true, brain: true,
+  { id: 'evolve', name: '진화', headshots: true, stagger: true, brain: true,
     enemies: { gunner: 3, rusher: 3, flanker: 1 }, waves: [{ at: 10, spawn: { gunner: 1, rusher: 2 } }],
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
 ];
