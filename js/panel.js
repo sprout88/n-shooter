@@ -23,6 +23,8 @@ const TUNABLES = [
   { label: '엄폐물 체력', obj: COVER, key: 'hp', min: 1, max: 20, step: 1 },
   '규칙',
   { label: '서로의 총알에 맞음', obj: SIM, key: 'friendly' },
+  '규칙 기반 자동 조종',
+  { label: '총알 피하기', obj: SIM, key: 'dodge', live: true },
   '보기',
   { label: '생각 보기', obj: SIM, key: 'think', live: true },
   { label: '재생 속도', obj: SIM, key: 'speed', min: 0.25, max: 4, step: 0.25, live: true },
