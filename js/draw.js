@@ -83,10 +83,11 @@ function drawWall(w) {
 
 function drawTarget(t) {
   if (LOOK.halo) shape(t.x, t.y, t.r + HALO_SIZE, t.sides, t.angle, HALO);
-  [1, 0.68, 0.36].forEach((k, i) => {
-    shape(t.x, t.y, t.r * k, t.sides, t.angle, i % 2 ? color.pale : color.mark);
-    if (!i) rim();
-  });
+  shape(t.x, t.y, t.r, t.sides, t.angle, color.mark);   // 몸 전체가 한 가지 색이고, 이 모양이 곧 맞는 범위입니다
+  rim();
+  shape(t.x, t.y, t.r * 0.64, t.sides, t.angle, color.pale);   // 가는 고리 하나
+  shape(t.x, t.y, t.r * 0.56, t.sides, t.angle, color.mark);
+  shape(t.x, t.y, t.r * 0.14, 0, 0, color.pale);               // 한가운데의 점
 }
 
 function drawBullet(b, fill) {
