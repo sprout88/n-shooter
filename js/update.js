@@ -62,17 +62,6 @@ function update(dt) {
   }
   for (const e of enemies) moveEnemy(e, dt);
 
-  if (!over) {
-    for (const p of pickups) {
-      if (dist(p, player) > 38) continue;
-      p.taken = true;
-      player.reserve += PLAYER.pickup;
-      sound.pick();
-      showScore();
-    }
-    pickups = pickups.filter(p => !p.taken);
-  }
-
   for (const b of bullets) {
     // 빠른 총알이 타겟을 건너뛰지 않도록 반지름만큼씩 나눠서 움직입니다.
     const radius = b.r ?? BULLET.radius;      // 투사체 실험실의 투사체는 제 반지름을 가집니다
@@ -151,7 +140,6 @@ function kill(e, angle) {
   sound.hit();
   burst(e.x, e.y, angle, 16, 13, 0, ['mark', 'mark', 'pale']);
   leaveStain(e.x, e.y, angle, 'mark');
-  if (scarce() && ROLES[e.role].gun) pickups.push({ x: e.x, y: e.y, angle: random(0, TAU) });   // 총을 떨어뜨립니다
   showScore();
   checkClear();
 }

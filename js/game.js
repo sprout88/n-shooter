@@ -7,7 +7,7 @@ const gait = { phase: 0, stride: 0, x: 0, y: 1 };   // 걷는 모습: 걸음 위
 const pilot = { x: 0, y: 0, jitter: 0, strafe: 1, swap: 0, act: '', actFor: 0, view: null };   // 자동 조종이 정한 이동 방향과 조준 오차, 지금 하는 일, 화면에 그릴 판단 근거
 const held = new Set();                       // 지금 누르고 있는 이동 키
 let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
-let targets = [], enemies = [], bullets = [], shards = [], walls = [], nodes = [], pickups = [], doors = [], pending = [];
+let targets = [], enemies = [], bullets = [], shards = [], walls = [], nodes = [], doors = [], pending = [];
 let marks = [];                               // 바닥에 남은 싸움의 흔적. 그림일 뿐 판에는 영향이 없습니다
 let total = 0, shots = 0, hits = 0, clock = 0, resultTimer = 0;
 let over = '';                                // 판이 끝났으면 'won' 또는 'lost'
@@ -18,7 +18,6 @@ const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
 const pendingCount = () => pending.reduce((n, w) => n + count(w.spawn), 0);
 const combat = () => !!(lab.panel || lab.enemies);
 const friendly = () => !!lab.panel && SIM.friendly;
-const scarce = () => !!lab.panel && SIM.scarce;
 const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
 
 // 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
@@ -35,7 +34,7 @@ function newGame() {
   clearTimeout(resultTimer);
   Object.assign(player, {
     x: world.w / 2, y: world.h / 2, hp: PLAYER.hp, hurt: 0, recoil: 0,
-    ammo: PLAYER.magazine, reserve: scarce() ? SCARCE : Infinity, reloading: 0,
+    ammo: PLAYER.magazine, reloading: 0,
     fireWait: 0,
   });
   aim();
@@ -48,7 +47,6 @@ function newGame() {
   pending = waveList().map(w => ({ ...w }));
   bullets = [];
   shards = [];
-  pickups = [];
   marks = [];
   total = targets.length + enemies.length + pendingCount();
   shots = hits = clock = 0;
@@ -147,7 +145,7 @@ function showScore() {
   $('hpBox').hidden = !combat();
   $('hp').textContent = Math.max(0, player.hp);
   $('ammoBox').hidden = !lab.ammo;
-  $('ammo').textContent = `${player.ammo}/${player.reserve === Infinity ? '∞' : player.reserve}`;
+  $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 타겟';
   $('left').textContent = lab.dodge ? `${dodge.dodged}/${dodge.tries}` : targets.length + enemies.length + pendingCount();
   $('shotsBox').hidden = !!lab.dodge;

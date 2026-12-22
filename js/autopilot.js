@@ -13,7 +13,7 @@ function autopilot(dt) {
   }
 
   // 이동은 아래 힘들을 더한 방향입니다. 이름은 draw.js의 THINK와 짝을 이룹니다.
-  const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0], seek: [0, 0], ammo: [0, 0] };
+  const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0], seek: [0, 0] };
   const push = (name, x, y) => { forces[name][0] += x; forces[name][1] += y; };
   const near = [], threats = [];
 
@@ -44,10 +44,6 @@ function autopilot(dt) {
     const hidden = foes.reduce((a, b) => dist(player, a) < dist(player, b) ? a : b), via = waypoint(player, hidden);
     const d = dist(player, via) || 1;
     push('seek', (via.x - player.x) / d, (via.y - player.y) / d);
-  }
-  if (pickups.length && player.reserve < PLAYER.magazine) {   // 탄이 모자라면 떨어진 총을 주우러 갑니다
-    const gun = pickups.reduce((a, b) => dist(player, a) < dist(player, b) ? a : b), d = dist(player, gun) || 1;
-    push('ammo', (gun.x - player.x) / d * 1.2, (gun.y - player.y) / d * 1.2);
   }
   const mx = Object.values(forces).reduce((n, f) => n + f[0], 0), my = Object.values(forces).reduce((n, f) => n + f[1], 0);
   const m = Math.hypot(mx, my);

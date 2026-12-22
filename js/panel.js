@@ -20,7 +20,6 @@ const TUNABLES = [
   { label: '총알 속도', obj: ENEMY, key: 'bulletSpeed', min: 200, max: 1200, step: 20 },
   '규칙',
   { label: '서로의 총알에 맞음', obj: SIM, key: 'friendly' },
-  { label: '탄 부족 (적의 총을 주움)', obj: SIM, key: 'scarce' },
   '자동 조종',
   { label: '자동 조종', obj: AUTO, key: 'on', live: true },
   { label: '조준 오차', obj: AUTO, key: 'error', min: 0, max: 0.3, step: 0.01, live: true },

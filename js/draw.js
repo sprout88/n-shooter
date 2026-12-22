@@ -110,24 +110,6 @@ function drawBullet(b, fill) {
   ctx.stroke();
 }
 
-// 떨어진 총입니다. 금색 고리로 주울 수 있음을 알립니다.
-function drawPickup(p) {
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.strokeStyle = color.gold;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(0, 0, 20, 0, TAU);
-  ctx.stroke();
-  ctx.rotate(p.angle);
-  ctx.fillStyle = color.hero;
-  ctx.fillRect(-14, -4, 28, 8);
-  ctx.fillRect(-14, -4, 8, 13);
-  ctx.restore();
-}
-
-// 위에서 본 사람은 충돌 크기와 똑같은 반지름 r의 원입니다. 원 밖으로는 아무것도 나오지 않습니다.
-// 안쪽 표시가 바라보는 방향과 무기를 알립니다: 총이 있으면 중심에서 가장자리까지의 막대, 맨손이면 앞을 가리키는 쐐기.
 function drawActor(a, r, fill, mark, gun = true) {
   if (LOOK.halo) shape(a.x, a.y, r + HALO_SIZE, 0, 0, HALO);
   shape(a.x, a.y, r, 0, 0, fill);
@@ -199,7 +181,6 @@ function draw() {
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawFloor();
   if (lab.dodge) drawDodgeUnder();
-  pickups.forEach(drawPickup);
   targets.forEach(drawTarget);
   for (const b of bullets) {
     if (b.r) shape(b.x, b.y, b.r, 0, 0, color.mark);   // 투사체 실험실: 충돌하는 원 그대로
@@ -233,7 +214,6 @@ const THINK = {
   walls: ['벽에서 떨어지기', '#3b82f6'],
   strafe: ['옆걸음', '#22a55a'],
   seek: ['적 찾아가기', '#ec4899'],
-  ammo: ['탄 주우러 가기', '#b8860b'],
 };
 
 // 바닥색 테두리를 둘러 어디에 놓여도 읽히는 글자입니다.

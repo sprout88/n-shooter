@@ -7,7 +7,7 @@ function resize() {
   const scale = Math.min(box.width, box.height) / SHORT_SIDE;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = box.width / scale, h = box.height / scale;
-  for (const o of [player, ...targets, ...enemies, ...bullets, ...shards, ...walls, ...pickups, ...doors, ...marks]) {   // 창 크기가 바뀌면 배치 비율을 유지합니다
+  for (const o of [player, ...targets, ...enemies, ...bullets, ...shards, ...walls, ...doors, ...marks]) {   // 창 크기가 바뀌면 배치 비율을 유지합니다
     o.x *= w / world.w;
     o.y *= h / world.h;
   }

@@ -35,15 +35,13 @@ function fire() {
 }
 
 function reload() {
-  if (!lab.ammo || over || player.reloading > 0 || player.ammo >= PLAYER.magazine || player.reserve <= 0) return;
+  if (!lab.ammo || over || player.reloading > 0 || player.ammo >= PLAYER.magazine) return;
   player.reloading = PLAYER.reload;
   sound.reload();
 }
 
 function finishReload() {
-  const take = Math.min(PLAYER.magazine - player.ammo, player.reserve);
-  player.ammo += take;
-  player.reserve -= take;
+  player.ammo = PLAYER.magazine;
   player.reloading = 0;
   sound.ready();
   showScore();

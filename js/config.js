@@ -20,7 +20,7 @@ const BULLET = { speed: 900, radius: 5 };
 const muzzle = r => r + BULLET.radius + 1;    // 총알이 나오는 곳: 반지름 r인 몸의 바로 바깥
 const PLAYER = {
   speed: 280, radius: 22, hp: 5,              // radius는 몸의 크기. 그려지는 원과 모든 충돌 판정이 이 값 하나를 씁니다. hp는 버티는 피격 수
-  magazine: 12, reload: 1.1, pickup: 6,       // 탄창 크기, 재장전 시간, 떨어진 총 하나에서 얻는 탄 수
+  magazine: 12, reload: 1.1,                  // 탄창 크기, 재장전 시간
 };
 const ENEMY = {
   radius: 22, spawnDistance: 200,             // 몸의 크기(그림과 충돌이 같습니다), 시작할 때 사수와 떨어져 있는 최소 거리
@@ -39,10 +39,8 @@ const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 �
 const SIM = {                                 // 교전 실험실의 구성
   gunner: 3, rusher: 2, flanker: 1, sentry: 0, waves: 1, cover: true,
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
-  scarce: false,                              // 여분 탄을 SCARCE발만 주고, 쓰러진 적의 총에서 탄을 얻게 함
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
-const SCARCE = 12;
 const MOVED = { close: 'fight', horde: 'fight', sim: 'fight' };   // 합쳐진 예전 실험실의 주소
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
