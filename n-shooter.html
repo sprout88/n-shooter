@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도형 사격장</title>
-<meta name="claude:search" content="위에서 내려다보는 간단한 슈팅 게임입니다. 가운데 사수를 마우스로 조준하고 클릭하면 총알이 나가 원, 삼각형, 사각형, 육각형 모양의 고정 과녁을 없앱니다. 회색 바닥에 빨간 과녁이 놓인 무채색 위주의 단순한 도형 그림체입니다. Top-down shooter, shape shooting range, click-to-shoot target game.">
+<meta name="claude:search" content="위에서 내려다보는 간단한 슈팅 게임입니다. WASD 키로 사수를 움직이고 마우스로 조준해 클릭하면 총알이 나가 원, 삼각형, 사각형, 육각형 모양의 고정 과녁을 없앱니다. 회색 바닥에 빨간 과녁이 놓인 무채색 위주의 단순한 도형 그림체입니다. Top-down shooter, shape shooting range, click-to-shoot target game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
@@ -44,7 +44,7 @@ dd{min-width:1.1em}
 <header>
   <div>
     <h1>도형 사격장</h1>
-    <p><span class="mouse">조준하고 클릭하면 발사합니다.</span><span class="touch">쏠 곳을 탭하면 발사합니다.</span></p>
+    <p><span class="mouse">WASD로 움직이고, 조준하고 클릭하면 발사합니다.</span><span class="touch">쏠 곳을 탭하면 발사합니다.</span></p>
   </div>
   <dl>
     <div><dt>남은 타겟</dt><dd id="left"></dd></div>
@@ -62,7 +62,7 @@ main{position:relative;flex:1;min-height:260px}
 #result button:hover{background:var(--ink)}
 </style>
 <main>
-  <canvas id="arena" aria-label="위에서 내려다본 사격장. 클릭한 방향으로 총알이 나갑니다."></canvas>
+  <canvas id="arena" aria-label="위에서 내려다본 사격장. WASD 키로 움직이고, 클릭한 방향으로 총알이 나갑니다."></canvas>
   <section id="result" role="status" hidden>
     <h2>모두 맞혔습니다</h2>
     <p id="summary"></p>
@@ -86,7 +86,11 @@ main{position:relative;flex:1;min-height:260px}
   const TARGET_COUNT = 8;
   const SAFE_DISTANCE = 130;                    // 플레이어와 타겟 사이의 최소 거리
   const BULLET = { speed: 900, radius: 5 };     // speed는 초당 이동 거리
+  const PLAYER = { speed: 280, radius: 30 };    // speed는 초당 이동 거리, radius는 벽과 타겟에 부딪히는 크기
   const MUZZLE = 58;                            // 플레이어 중심에서 총구까지
+  const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
+    KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
+  };
   const SHAPES = [                              // sides는 변의 수, 0이면 원
     { sides: 0, r: 32 },
     { sides: 3, r: 42 },
@@ -97,11 +101,16 @@ main{position:relative;flex:1;min-height:260px}
   /* ───────── 상태 ───────── */
   const world = { w: SHORT_SIDE, h: SHORT_SIDE, scale: 1, dpr: 1 };
   const player = { x: SHORT_SIDE / 2, y: SHORT_SIDE / 2, angle: -Math.PI / 2, recoil: 0 };
+  const held = new Set();                       // 지금 누르고 있는 이동 키
+  let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
   let targets = [], bullets = [], shards = [];
   let total = 0, shots = 0, resultTimer = 0;
 
   function newGame() {
     clearTimeout(resultTimer);
+    player.x = world.w / 2;
+    player.y = world.h / 2;
+    aim();
     targets = scatterTargets();
     bullets = [];
     shards = [];
@@ -137,9 +146,16 @@ main{position:relative;flex:1;min-height:260px}
 
   /* ───────── 입력 ───────── */
   function aimAt(e) {
+    pointer = { x: e.clientX, y: e.clientY };
+    aim();
+  }
+
+  // 사수가 움직이면 마우스가 가만히 있어도 조준 방향이 달라지므로 따로 부릅니다.
+  function aim() {
+    if (!pointer) return;
     const box = canvas.getBoundingClientRect();
-    const dx = (e.clientX - box.left) / world.scale - player.x;
-    const dy = (e.clientY - box.top) / world.scale - player.y;
+    const dx = (pointer.x - box.left) / world.scale - player.x;
+    const dy = (pointer.y - box.top) / world.scale - player.y;
     if (Math.hypot(dx, dy) > 4) player.angle = Math.atan2(dy, dx);
   }
 
@@ -162,8 +178,15 @@ main{position:relative;flex:1;min-height:260px}
     fire();
   });
   addEventListener('keydown', e => {            // e.code라서 한글 입력 상태에서도 동작합니다
-    if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey) newGame();
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyR') newGame();
+    if (e.code in MOVE_KEYS) held.add(e.code);
   });
+  addEventListener('keyup', e => {
+    held.delete(e.code);
+    if (e.key === 'Meta') held.clear();         // 맥은 Cmd를 누른 동안 다른 키의 keyup을 보내지 않습니다
+  });
+  addEventListener('blur', () => held.clear()); // 창을 벗어나면 계속 걸어가지 않게 멈춥니다
   $('restart').addEventListener('click', newGame);
   $('again').addEventListener('click', newGame);
 
@@ -180,7 +203,41 @@ main{position:relative;flex:1;min-height:260px}
 
   const hitsWall = b => b.x < WALL || b.y < WALL || b.x > world.w - WALL || b.y > world.h - WALL;
 
+  // 가장 깊이 겹친 타겟과의 겹침 깊이입니다. 0이면 겹치지 않습니다.
+  const overlap = (x, y) => Math.max(0, ...targets.map(t => PLAYER.radius - surfaceDistance(t, x, y)));
+
+  function movePlayer(dt) {
+    let dx = 0, dy = 0;
+    for (const code of held) {
+      dx += MOVE_KEYS[code][0];
+      dy += MOVE_KEYS[code][1];
+    }
+    const length = Math.hypot(dx, dy);
+    if (!length) return;
+    // 대각선도 같은 속도가 되도록 길이로 나눕니다
+    const edge = WALL + PLAYER.radius;
+    let x = player.x + dx / length * PLAYER.speed * dt;
+    let y = player.y + dy / length * PLAYER.speed * dt;
+    for (let i = 0; i < 4; i++) {
+      for (const t of targets) {                // 타겟 표면을 따라 미끄러지도록 바깥으로 밀어냅니다
+        const d = surfaceDistance(t, x, y), depth = PLAYER.radius - d;
+        if (depth <= 0) continue;
+        const nx = surfaceDistance(t, x + 0.01, y) - d, ny = surfaceDistance(t, x, y + 0.01) - d;
+        const n = Math.hypot(nx, ny) || 1;
+        x += nx / n * depth;
+        y += ny / n * depth;
+      }
+      x = clamp(x, edge, world.w - edge);
+      y = clamp(y, edge, world.h - edge);
+    }
+    if (overlap(x, y) > overlap(player.x, player.y) + 0.01) return;   // 좁은 틈에는 끼어들지 않습니다
+    player.x = x;
+    player.y = y;
+    aim();
+  }
+
   function update(dt) {
+    movePlayer(dt);
     player.recoil = Math.max(0, player.recoil - dt * 8);
 
     for (const b of bullets) {
@@ -365,7 +422,7 @@ main{position:relative;flex:1;min-height:260px}
     const scale = Math.min(box.width, box.height) / SHORT_SIDE;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = box.width / scale, h = box.height / scale;
-    for (const o of [...targets, ...bullets, ...shards]) {   // 창 크기가 바뀌면 배치 비율을 유지합니다
+    for (const o of [player, ...targets, ...bullets, ...shards]) {   // 창 크기가 바뀌면 배치 비율을 유지합니다
       o.x *= w / world.w;
       o.y *= h / world.h;
     }
@@ -375,8 +432,9 @@ main{position:relative;flex:1;min-height:260px}
       t.y = clamp(t.y, edge, h - edge);
     }
     Object.assign(world, { w, h, scale, dpr });
-    player.x = w / 2;
-    player.y = h / 2;
+    player.x = clamp(player.x, WALL + PLAYER.radius, w - WALL - PLAYER.radius);
+    player.y = clamp(player.y, WALL + PLAYER.radius, h - WALL - PLAYER.radius);
+    aim();
     canvas.width = Math.round(box.width * dpr);
     canvas.height = Math.round(box.height * dpr);
     draw();
@@ -398,6 +456,7 @@ main{position:relative;flex:1;min-height:260px}
     readColors();
     if (saved?.v === 1 && saved.targets?.length) {           // 새 버전이 게시돼도 하던 판을 이어 갑니다
       Object.assign(world, saved.world);
+      Object.assign(player, saved.player ?? { x: world.w / 2, y: world.h / 2 });
       ({ targets, total, shots } = saved);
       resize();
       showScore();
@@ -412,7 +471,7 @@ main{position:relative;flex:1;min-height:260px}
   }
 
   const hot = window.claude?.hot;
-  hot?.snapshot?.(() => ({ v: 1, world: { w: world.w, h: world.h }, targets, total, shots }));
+  hot?.snapshot?.(() => ({ v: 1, world: { w: world.w, h: world.h }, player: { x: player.x, y: player.y }, targets, total, shots }));
   if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>
