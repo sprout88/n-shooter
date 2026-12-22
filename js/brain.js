@@ -10,8 +10,9 @@ const BRAIN = {
   mutateRate: 0.1, mutateSize: 0.35,          // 유전자 하나가 변이할 확률과 변이의 크기
 };
 const SENSES = [
-  ...[1, 2, 3].flatMap(n => [`적${n} 좌우`, `적${n} 앞뒤`, `적${n} 가까움`, `적${n} 돌격형`]),
-  ...[1, 2].flatMap(n => [`총알${n} 좌우`, `총알${n} 앞뒤`, `총알${n} 가까움`, `총알${n} 빗나감`]),
+  ...[1, 2, 3].flatMap(n => [`적${n} 좌우`, `적${n} 앞뒤`, `적${n} 가까움`, `적${n} 돌격형`, `적${n} 고정형`, `적${n} 경직`, `적${n} 가려짐`]),
+  ...[1, 2].flatMap(n => [`총알${n} 좌우`, `총알${n} 앞뒤`, `총알${n} 가까움`, `총알${n} 빗나감`, `총알${n} 유도`]),
+  ...[1, 2].flatMap(n => [`엄폐물${n} 좌우`, `엄폐물${n} 앞뒤`, `엄폐물${n} 가까움`]),
   '벽 앞', '벽 오른쪽', '벽 뒤', '벽 왼쪽', '체력',
 ];
 const ACTS = ['앞뒤 이동', '좌우 이동', '몸 돌리기', '발사'];
@@ -49,8 +50,9 @@ function sense() {
   const foes = [...enemies].sort((a, b) => dist(a, player) - dist(b, player));
   for (let i = 0; i < 3; i++) {
     const e = foes[i];
-    if (e) input.push(...bearing(e), 1 - Math.min(dist(e, player), 600) / 600, e.role === 'rusher' ? 1 : 0);
-    else input.push(0, 0, 0, 0);
+    if (e) input.push(...bearing(e), 1 - Math.min(dist(e, player), 600) / 600, e.role === 'rusher' ? 1 : 0,
+      ROLES[e.role].still ? 1 : 0, e.stun > 0 ? 1 : 0, hidden(e) ? 1 : 0);   // 가려짐: 엄폐물이 사선을 막고 있음
+    else input.push(0, 0, 0, 0, 0, 0, 0);
   }
   const coming = [];                          // 다가오는 적의 총알. 가까운 것부터
   for (const b of bullets) {
@@ -62,8 +64,14 @@ function sense() {
   coming.sort((a, b) => a.along - b.along);
   for (let i = 0; i < 2; i++) {
     const c = coming[i];
-    if (c) input.push(...bearing(c.b), 1 - c.along / 400, clamp(c.side / 60, -1, 1));
-    else input.push(0, 0, 0, 0);
+    if (c) input.push(...bearing(c.b), 1 - c.along / 400, clamp(c.side / 60, -1, 1), c.b.homing ? 1 : 0);
+    else input.push(0, 0, 0, 0, 0);
+  }
+  const shields = [...covers].sort((a, b) => dist(a, player) - dist(b, player));   // 가까운 엄폐물 둘
+  for (let i = 0; i < 2; i++) {
+    const o = shields[i];
+    if (o) input.push(...bearing(o), 1 - Math.min(dist(o, player), 400) / 400);
+    else input.push(0, 0, 0);
   }
   for (let i = 0; i < 4; i++) {               // 앞, 오른쪽, 뒤, 왼쪽으로 벽까지의 거리
     const ux = Math.cos(player.angle + i * TAU / 4), uy = Math.sin(player.angle + i * TAU / 4);
@@ -322,7 +330,7 @@ function drawNet() {
   const yIn = i => rows(SENSES.length, i);
   const yHid = i => rows(BRAIN.hidden, i) * 0.8 + h * 0.1;
   const yOut = i => rows(ACTS.length, i) * 0.6 + h * 0.2;
-  // 연결은 400개 가까이 되므로, 부호와 신호 세기가 비슷한 것끼리 묶어 묶음마다 한 번에 긋습니다
+  // 연결은 550개 가까이 되므로, 부호와 신호 세기가 비슷한 것끼리 묶어 묶음마다 한 번에 긋습니다
   const LEVELS = 4, bundles = Array.from({ length: LEVELS * 2 }, () => []);
   const link = (x0, y0, x1, y1, weight, signal) => {
     const flow = Math.abs(weight * signal);
@@ -357,7 +365,7 @@ function drawNet() {
   };
   g.textAlign = 'right';
   SENSES.forEach((name, i) => {
-    node(x[0], yIn(i), view.input[i], 4.5);
+    node(x[0], yIn(i), view.input[i], 4);
     g.fillStyle = Math.abs(view.input[i]) > 0.05 ? INK : FAINT;   // 글자는 글자색으로, 값은 동그라미 색으로
     g.fillText(name, x[0] - 9, yIn(i));
   });
