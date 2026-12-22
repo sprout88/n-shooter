@@ -72,13 +72,23 @@ function drawTarget(t) {
   shape(t.x, t.y, t.r * 0.14, 0, 0, color.pale);               // 한가운데의 점
 }
 
-// 엄폐물: 그려진 원이 곧 막는 범위입니다. 남은 체력은 머리 위의 점으로 보입니다.
+// 엄폐물: 위에서 본 드럼통. 그려진 원이 곧 막는 범위입니다.
+// 짙은 테두리 안의 밝은 뚜껑이 남은 체력만큼만 채워져 있고, 닳은 만큼 시계 방향으로 비어 갑니다.
 function drawCover(o) {
-  if (LOOK.halo) shape(o.x, o.y, COVER.radius + HALO_SIZE, 0, 0, HALO);
-  shape(o.x, o.y, COVER.radius, 0, 0, o.hurt > 0.4 ? color.pale : color.tile);
+  const r = COVER.radius, lid = r * 0.74, left = o.hp / o.full;
+  if (LOOK.halo) shape(o.x, o.y, r + HALO_SIZE, 0, 0, HALO);
+  shape(o.x, o.y, r, 0, 0, o.hurt > 0.4 ? color.pale : color.tile);   // 맞으면 잠깐 하얗게 번쩍입니다
   rim();
-  shape(o.x, o.y, COVER.radius * 0.5, 4, TAU / 8, color.line);   // 가운데의 네모로 적과 구별합니다
-  drawPips(o.x, o.y - COVER.radius - 17, o.hp, o.full);
+  ctx.globalAlpha = 0.28;                     // 비어 있는 뚜껑 자리
+  shape(o.x, o.y, lid, 0, 0, color.floor);
+  ctx.globalAlpha = 1;
+  ctx.beginPath();                            // 남은 체력만큼의 부채꼴
+  ctx.moveTo(o.x, o.y);
+  ctx.arc(o.x, o.y, lid, -TAU / 4, -TAU / 4 + TAU * left);
+  ctx.closePath();
+  ctx.fillStyle = color.line;
+  ctx.fill();
+  shape(o.x, o.y, r * 0.2, 0, 0, color.tile);   // 가운데 마개
 }
 
 function drawBullet(b, fill) {
