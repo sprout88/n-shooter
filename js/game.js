@@ -85,7 +85,7 @@ LABS.forEach((l, i) => {
 
 // 플레이어나 다른 타겟과 겹치지 않는 자리를 골라 타겟을 놓습니다.
 function scatterTargets() {
-  const placed = [], shapes = lab.shapes ?? SHAPES;
+  const placed = [], shapes = SHAPES;
   for (let tries = 0; placed.length < (lab.targets ?? 0) && tries < 3000; tries++) {
     const { sides, r } = shapes[placed.length % shapes.length];
     const edge = WALL + r + 14;

@@ -67,7 +67,6 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
      brain       신경망이 사수를 조종하고, 세대를 거치며 진화 */
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
-  { id: 'crowd', name: '밀집', targets: 18, shapes: [{ sides: 0, r: 20 }, { sides: 3, r: 26 }, { sides: 4, r: 24 }, { sides: 6, r: 22 }] },
   { id: 'empty', name: '빈 방' },
   { id: 'fight', name: '교전', enemies: { gunner: 2, sentry: 1 } },
   { id: 'close', name: '근접전', ammo: true, enemies: { rusher: 3, gunner: 1 } },
