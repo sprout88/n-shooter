@@ -93,30 +93,32 @@ buildKnobs($('playerKnobs'), PLAYER_KNOBS, 'player');
 const applyTuning = tuned => showKnobs(TUNABLES, tuned);
 
 
-// 자동 조종으로 여러 판을 화면 없이 빠르게 돌려 결과를 모읍니다.
+// 여러 판을 화면 없이 빠르게 돌려 결과를 모읍니다. 조종은 지금 실험실의 것(규칙, 또는 진화 중인 신경망의 1등)이 맡습니다.
 async function runBatch(rounds) {
   if (batching) return;
+  if (brain.running) { $('tally').textContent = '진화를 멈춘 뒤 돌려 보세요.'; return; }
   if (!count(composition())) { $('tally').textContent = '적이 없습니다. 적의 수를 올린 뒤 돌려 보세요.'; return; }
   batching = quiet = true;
   clearTimeout(resultTimer);
   $('result').hidden = true;
+  const limit = lab.brain ? BRAIN.seconds : 120;   // 신경망은 배울 때와 같은 제한 시간으로 잽니다
   const sum = { won: 0, lost: 0, draw: 0, time: 0, hp: 0, shots: 0, hits: 0 };
   for (let i = 0; i < rounds; i++) {
     newGame();
-    while (!over && clock < 120) update(1 / 60);   // 2분 안에 끝나지 않으면 무승부로 칩니다
+    while (!over && clock < limit) update(1 / 60);   // 제한 시간 안에 끝나지 않으면 무승부로 칩니다
     sum[over || 'draw']++;
     sum.time += clock;
     sum.hp += Math.max(0, player.hp);
     sum.shots += shots;
     sum.hits += hits;
-    if (i % 10 === 9) {                       // 화면이 멈추지 않게 가끔 숨을 돌립니다
+    if (i % 20 === 19) {                       // 화면이 멈추지 않게 가끔 숨을 돌립니다
       $('tally').textContent = `돌리는 중… ${i + 1}/${rounds}`;
       await new Promise(done => setTimeout(done));
     }
   }
   batching = quiet = false;
   newGame();
-  $('tally').textContent = `${rounds}판: 승 ${sum.won} · 패 ${sum.lost}${sum.draw ? ` · 무 ${sum.draw}` : ''} (승률 ${Math.round(sum.won / rounds * 100)}%)\n`
+  $('tally').textContent = `${rounds}판: 승 ${sum.won} · 패 ${sum.lost}${sum.draw ? ` · 무 ${sum.draw}` : ''} (승률 ${(sum.won / rounds * 100).toFixed(1)}%)\n`
     + `평균 ${(sum.time / rounds).toFixed(1)}초 · 남은 체력 ${(sum.hp / rounds).toFixed(1)} · 명중률 ${sum.shots ? Math.round(sum.hits / sum.shots * 100) : 0}%`;
 }
-$('batch').addEventListener('click', () => runBatch(100));
+$('batch').addEventListener('click', () => runBatch(1000));
