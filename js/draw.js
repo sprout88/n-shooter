@@ -224,6 +224,7 @@ const THINK = {
   bullets: ['총알 피하기', '#f97316'],
   walls: ['벽에서 떨어지기', '#3b82f6'],
   strafe: ['옆걸음', '#22a55a'],
+  cover: ['엄폐', '#0ea5a4'],
 };
 
 // 바닥색 테두리를 둘러 어디에 놓여도 읽히는 글자입니다.
@@ -260,7 +261,17 @@ function arrow(x, y, dx, dy, width, fill) {
 }
 
 function drawThinking() {
-  const { target, forces, near, threats, scores } = pilot.view, { x, y } = player;
+  const { target, forces, near, threats, scores, hide } = pilot.view, { x, y } = player;
+
+  if (hide) {                                 // 가려는 엄폐 자리
+    ctx.strokeStyle = THINK.cover[1];
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.arc(hide.x, hide.y, PLAYER.radius, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   if (scores) for (const [e, score] of scores)   // 유틸리티: 적마다 매긴 점수
     if (e.hp > 0) label(score.toFixed(1), e.x, e.y + ENEMY.radius + 16, e === target ? color.hero : color.line);

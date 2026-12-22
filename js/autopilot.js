@@ -1,6 +1,11 @@
 // 플레이어 자동 조종
 
 // 엄폐물이 사선을 가로막은 적인지. 세 방식 모두 가려진 적은 뒤로 미루고, 쏠 수 있는 적이 하나도 없을 때만 쏩니다(엄폐물이 닳습니다).
+const COVER_PILOT = {
+  reach: 200, pull: 1.6,                      // 엄폐하러 가는 최대 거리, 엄폐 자리로 끌리는 세기
+  enemy: 1, homing: 3,                        // 가릴 상대의 무게: 총 든 적 한 명, 나를 쫓는 유도 총알 하나
+  gain: 0.5,                                  // 지금 자리보다 이만큼은 더 가려 줘야 움직입니다
+};
 const HIDDEN = 1e4;                           // 가려진 적에게 매기는 벌점. 다른 어떤 차이보다 큽니다
 const hidden = e => covers.some(o => segmentDistance(o, player, e) < COVER.radius + BULLET.radius);
 
@@ -100,7 +105,7 @@ function autopilot(dt) {
   const { target, scores } = lab.pilot === 'utility' ? utilityTarget() : lab.pilot === 'round' ? roundTarget() : nearestTarget();
 
   // 이동은 아래 힘들을 더한 방향입니다. 이름은 draw.js의 THINK와 짝을 이룹니다.
-  const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0] };
+  const forces = { foes: [0, 0], bullets: [0, 0], walls: [0, 0], strafe: [0, 0], cover: [0, 0] };
   const push = (name, x, y) => { forces[name][0] += x; forces[name][1] += y; };
   const near = [], threats = [];
 
@@ -118,6 +123,36 @@ function autopilot(dt) {
     threats.push(b);
     const k = (1 - Math.abs(side) / 60) * 2.5 * (side >= 0 ? 1 : -1);
     push('bullets', b.vy / b.speed * k, -b.vx / b.speed * k);
+  }
+  /* 엄폐: 가까운 엄폐물 뒤의 자리들 가운데, 나를 쏠 수 있는 상대(겨눈 적은 빼고)를 가장 많이 가리는 자리로 갑니다.
+     겨눈 적까지 가려지는 자리는 쏠 수 없으니 피하고, 지금 자리보다 더 가려 주지 않으면 움직이지 않습니다. */
+  let hide = null;
+  if (SIM.useCover && covers.length) {
+    const dangers = [];                       // [위치, 무게]: 나를 쫓는 유도 총알, 그리고 겨눈 적이 아닌 총 든 적
+    // 총알을 옆걸음으로 피하고 있을 때는 총 든 적에게서 숨지 않습니다. 재 보니 숨느라 멈추는 쪽이 손해였습니다.
+    if (!SIM.dodge) for (const e of foes) if (e !== target && ROLES[e.role].gun) dangers.push([e, COVER_PILOT.enemy]);
+    for (const b of bullets) if (b.homing && (b.prey ?? player) === player) dangers.push([b, COVER_PILOT.homing]);
+    const blocked = (from, to) => covers.some(o => segmentDistance(o, from, to) < COVER.radius + BULLET.radius);
+    const shelter = p => dangers.reduce((n, [o, w]) => n + (blocked(o, p) ? w : 0), 0);
+    if (dangers.length) {
+      let best = shelter(player) + COVER_PILOT.gain, least = 0;
+      const gap = COVER.radius + PLAYER.radius + 4, edge = WALL + PLAYER.radius;
+      for (const o of covers) {
+        if (dist(o, player) > COVER_PILOT.reach) continue;
+        for (const [from] of dangers) {       // 그 상대에게서 봤을 때 엄폐물 바로 뒤
+          const d = dist(o, from) || 1;
+          const spot = { x: o.x + (o.x - from.x) / d * gap, y: o.y + (o.y - from.y) / d * gap };
+          if (spot.x < edge || spot.y < edge || spot.x > world.w - edge || spot.y > world.h - edge) continue;
+          if (target && blocked(spot, target)) continue;
+          const away = dist(player, spot), worth = shelter(spot) - away / COVER_PILOT.reach;
+          if (worth > best) { best = worth; hide = spot; least = away; }
+        }
+      }
+      if (hide && least > 4) {
+        const k = Math.min(1, least / 40) * COVER_PILOT.pull;
+        push('cover', (hide.x - player.x) / least * k, (hide.y - player.y) / least * k);
+      }
+    }
   }
   const margin = 90;                          // 구석에 몰리지 않게 벽에서 떨어집니다
   push('walls',
@@ -145,5 +180,5 @@ function autopilot(dt) {
     }
   }
   if (limited() && (!player.ammo || (!target && player.ammo < PLAYER.magazine))) reload();
-  pilot.view = { target, forces, near, threats, scores };
+  pilot.view = { target, forces, near, threats, scores, hide };
 }

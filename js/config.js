@@ -46,6 +46,7 @@ const SIM = {                                 // 싸우는 방의 구성. 수동
   gunner: 0, rusher: 0, flanker: 0, sentry: 0, homer: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
   cover: 0,                                   // 엄폐물의 수. 판마다 무작위 자리에 놓입니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
+  useCover: true,                             // 규칙 기반 자동 조종이 엄폐물 뒤로 가는지
   dodge: true,                                // 규칙 기반 자동 조종이 날아오는 총알을 피하는지
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
