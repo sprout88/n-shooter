@@ -46,7 +46,9 @@ main{display:flex;flex:1;min-height:260px}
 .side .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .side button{min-height:36px;padding:0 14px;font-size:15px;background:var(--tile)}
 .side button:hover{background:var(--gold)}
-#tally{margin-top:10px;min-height:3em;white-space:pre-line}
+#tally,#dodgeBatchResult{margin-top:10px;min-height:3em;white-space:pre-line}
+#dodgeTheory{min-height:6em;white-space:pre-line}
+#dodgeTally{margin-top:6px}
 #brainPanel{width:350px}
 #brainPanel .row{margin-top:10px}
 #brainPanel p{margin-top:6px}

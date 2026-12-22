@@ -30,39 +30,48 @@ const TUNABLES = [
   { label: '재생 속도', obj: SIM, key: 'speed', min: 0.25, max: 4, step: 0.25, live: true },
 ];
 
-for (const t of TUNABLES) {
-  if (typeof t === 'string') {
-    const h = document.createElement('h3');
-    h.textContent = t;
-    $('knobs').append(h);
-    continue;
+// 목록대로 조절 칸을 만들어 host에 넣습니다. 글자만 있는 항목은 소제목입니다. 투사체 실험실의 패널도 이것을 씁니다.
+function buildKnobs(host, list) {
+  for (const t of list) {
+    if (typeof t === 'string') {
+      const h = document.createElement('h3');
+      h.textContent = t;
+      host.append(h);
+      continue;
+    }
+    t.initial = t.value = t.obj[t.key];
+    const toggle = typeof t.initial === 'boolean';
+    const row = document.createElement('label'), name = document.createElement('span');
+    t.input = document.createElement('input');
+    t.output = document.createElement('output');
+    name.textContent = t.label;
+    t.input.type = toggle ? 'checkbox' : 'range';
+    if (!toggle) Object.assign(t.input, { min: t.min, max: t.max, step: t.step });
+    row.append(name, ...(toggle ? [] : [t.output]), t.input);
+    host.append(row);
+    t.input.addEventListener('input', () => {
+      t.value = t.obj[t.key] = toggle ? t.input.checked : Number(t.input.value);
+      t.output.textContent = t.value;
+    });
+    t.input.addEventListener('change', () => { if (!t.live) newGame(); });
   }
-  t.initial = t.value = t.obj[t.key];
-  const toggle = typeof t.initial === 'boolean';
-  const row = document.createElement('label'), name = document.createElement('span');
-  t.input = document.createElement('input');
-  t.output = document.createElement('output');
-  name.textContent = t.label;
-  t.input.type = toggle ? 'checkbox' : 'range';
-  if (!toggle) Object.assign(t.input, { min: t.min, max: t.max, step: t.step });
-  row.append(name, ...(toggle ? [] : [t.output]), t.input);
-  $('knobs').append(row);
-  t.input.addEventListener('input', () => {
-    t.value = t.obj[t.key] = toggle ? t.input.checked : Number(t.input.value);
-    t.output.textContent = t.value;
-  });
-  t.input.addEventListener('change', () => { if (!t.live) newGame(); });
+  showKnobs(list, true);
 }
 
-// 패널이 있는 실험실에서는 패널 값을, 다른 실험실에서는 원래 값을 씁니다.
-function applyTuning(tuned) {
-  for (const t of TUNABLES) {
+// 조절 칸에 값을 다시 적습니다. tuned면 패널에서 고른 값을, 아니면 원래 값을 게임에 씁니다.
+function showKnobs(list, tuned) {
+  for (const t of list) {
     if (typeof t === 'string') continue;
     t.obj[t.key] = tuned ? t.value : t.initial;
     if (typeof t.initial === 'boolean') t.input.checked = t.value; else t.input.value = t.value;
     t.output.textContent = t.value;
   }
 }
+
+buildKnobs($('knobs'), TUNABLES);
+
+// 패널이 있는 실험실에서는 패널 값을, 다른 실험실에서는 원래 값을 씁니다.
+const applyTuning = tuned => showKnobs(TUNABLES, tuned);
 
 $('defaults').addEventListener('click', () => {
   for (const t of TUNABLES) if (typeof t !== 'string') t.value = t.initial;

@@ -174,9 +174,13 @@ function draw() {
   const k = world.scale * world.dpr, alive = over !== 'lost';
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawFloor();
+  if (lab.dodge) drawDodgeUnder();
   pickups.forEach(drawPickup);
   targets.forEach(drawTarget);
-  for (const b of bullets) drawBullet(b, b.from === 'enemy' ? color.mark : color.hero);
+  for (const b of bullets) {
+    if (b.r) shape(b.x, b.y, b.r, 0, 0, color.mark);   // 투사체 실험실: 충돌하는 원 그대로
+    else drawBullet(b, b.from === 'enemy' ? color.mark : color.hero);
+  }
   enemies.forEach(drawEnemy);
   if (alive) {
     drawActor(player, PLAYER.radius, player.hurt > 0.4 ? color.mark : color.hero, color.face);
@@ -192,6 +196,7 @@ function draw() {
   walls.forEach(drawWall);
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
   if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
+  if (lab.dodge) drawDodgeOver();
   if (lab.brain) drawNet();
 }
 

@@ -2,7 +2,7 @@
 
 /* ───────── 업데이트 ───────── */
 function movePlayer(dt) {
-  const [dx, dy] = steer(), speed = PLAYER.speed;
+  const [dx, dy] = steer(), speed = lab.dodge ? DODGE.moveSpeed : PLAYER.speed;
   if (!dx && !dy) return;
   const edge = WALL + PLAYER.radius;
   const next = { x: player.x + dx * speed * dt, y: player.y + dy * speed * dt };
@@ -46,7 +46,8 @@ function walk(g, dx, dy, dt, audible) {
 
 function update(dt) {
   clock += dt;
-  if (piloted() && !over) lab.brain ? think(dt) : autopilot(dt);
+  if (lab.dodge) dodgeUpdate(dt);
+  if (piloted() && !over) lab.dodge ? dodgePilot() : lab.brain ? think(dt) : autopilot(dt);
   const fromX = player.x, fromY = player.y;
   if (over !== 'lost') movePlayer(dt);
   walk(gait, player.x - fromX, player.y - fromY, dt, true);
@@ -74,17 +75,18 @@ function update(dt) {
 
   for (const b of bullets) {
     // 빠른 총알이 타겟을 건너뛰지 않도록 반지름만큼씩 나눠서 움직입니다.
-    const steps = Math.ceil(b.speed * dt / BULLET.radius);
+    const radius = b.r ?? BULLET.radius;      // 투사체 실험실의 투사체는 제 반지름을 가집니다
+    const steps = Math.ceil(b.speed * dt / Math.min(radius, BULLET.radius));
     for (let i = 0; i < steps && !b.dead; i++) {
       b.x += b.vx * dt / steps;
       b.y += b.vy * dt / steps;
       const near = (o, r) => Math.hypot(b.x - o.x, b.y - o.y) < r;
       const mine = b.from === 'player';
-      const target = targets.find(t => surfaceDistance(t, b.x, b.y) < BULLET.radius);
+      const target = targets.find(t => surfaceDistance(t, b.x, b.y) < radius);
       // 사수의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
       const enemy = enemies.find(e => (mine || (lab.friendlyFire && e !== b.owner))
-        && near(e, ENEMY.radius + BULLET.radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
-      if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, BULLET.radius))) {
+        && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
+      if (hitsWall(b) || walls.some(w => inWall(w, b.x, b.y, radius))) {
         b.dead = true;
         sound.wall();
         burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, [mine ? 'hero' : 'mark']);
@@ -100,9 +102,9 @@ function update(dt) {
         const head = mine && lab.headshots && off < PLAYER.headRadius;
         if (head) kill(enemy, b.angle, true);
         else wound(enemy, b.angle);
-      } else if (!mine && !over && near(player, PLAYER.radius + BULLET.radius)) {
+      } else if (!mine && !over && near(player, PLAYER.radius + radius)) {
         b.dead = true;
-        hurtPlayer(b.angle);
+        hurtPlayer(b.angle, b);
       }
     }
   }
@@ -160,8 +162,15 @@ function kill(e, angle, head) {
   checkClear();
 }
 
-function hurtPlayer(angle) {
+function hurtPlayer(angle, bullet) {
   if (over) return;
+  if (lab.dodge) {                            // 투사체 실험실에서는 체력이 줄지 않고, 맞았다는 것만 셉니다
+    bullet.volley.hit = true;
+    player.hurt = 1;
+    sound.hurt();
+    burst(player.x, player.y, angle, 6, 8, 0, ['hero']);
+    return;
+  }
   player.hp--;
   player.hurt = 1;
   sound.hurt();

@@ -86,4 +86,6 @@ const LABS = [
   { id: 'evolve', name: '진화', headshots: true, stagger: true, brain: true,
     enemies: { gunner: 3, rusher: 3, flanker: 1 }, waves: [{ at: 10, spawn: { gunner: 1, rusher: 2 } }],
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
+  { id: 'dodge', name: '투사체', dodge: true,
+    note: '포탑이 쏘는 투사체를 보고 피할 수 있는지 봅니다. 점선 원 안에서는 반응해서는 못 피합니다.' },
 ];

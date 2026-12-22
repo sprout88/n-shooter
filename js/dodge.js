@@ -1,0 +1,371 @@
+// 투사체 실험실: 포탑이 쏘는 투사체를 보고 나서 움직여 피할 수 있는지를 이론과 실험으로 따져 봅니다
+
+/* ───────── 설정 ─────────
+   핵심은 하나입니다. 투사체가 날아오는 동안 몸을 그 진행선에서 (몸 반지름 + 투사체 반지름)만큼 옆으로 빼야 합니다.
+   쓸 수 있는 시간은 (예고 시간 + 날아오는 시간 - 반응 시간)이고, 그 시간에 갈 수 있는 거리는 이동 속도가 정합니다. */
+const DODGE = {
+  speed: 700, radius: 6,                      // 탄속과 투사체 반지름
+  volley: 1, spread: 30,                      // 한 번에 쏘는 수, 여러 발일 때 부채꼴로 퍼지는 전체 각도(도)
+  lead: false,                                // 움직이는 방향을 보고 미리 앞을 쏘는 예측 사격
+  distance: 300, turrets: 1,                  // 포탑이 가운데에서 떨어진 거리, 포탑 수
+  every: 1.6, windup: 0,                      // 발사 간격, 쏘기 전에 방향을 미리 보여 주는 예고 시간
+  moveSpeed: 280, react: 0.2,                 // 피하는 쪽의 이동 속도와 반응 시간
+  auto: true, think: true,                    // 자동 회피, 판단 보기
+};
+const DODGE_KNOBS = [
+  '투사체',
+  { label: '탄속', obj: DODGE, key: 'speed', min: 100, max: 2000, step: 20 },
+  { label: '투사체 반지름', obj: DODGE, key: 'radius', min: 2, max: 30, step: 1 },
+  { label: '한 번에 쏘는 수', obj: DODGE, key: 'volley', min: 1, max: 9, step: 1 },
+  { label: '퍼짐 (도)', obj: DODGE, key: 'spread', min: 0, max: 120, step: 5 },
+  { label: '예측 사격', obj: DODGE, key: 'lead' },
+  '포탑',
+  { label: '거리', obj: DODGE, key: 'distance', min: 60, max: 500, step: 10 },
+  { label: '포탑 수', obj: DODGE, key: 'turrets', min: 1, max: 6, step: 1 },
+  { label: '발사 간격 (초)', obj: DODGE, key: 'every', min: 0.3, max: 4, step: 0.1 },
+  { label: '예고 시간 (초)', obj: DODGE, key: 'windup', min: 0, max: 1, step: 0.05 },
+  '피하는 쪽',
+  { label: '이동 속도', obj: DODGE, key: 'moveSpeed', min: 100, max: 600, step: 10 },
+  { label: '반응 시간 (초)', obj: DODGE, key: 'react', min: 0, max: 0.6, step: 0.01 },
+  { label: '자동 회피', obj: DODGE, key: 'auto', live: true },
+  { label: '판단 보기', obj: DODGE, key: 'think', live: true },
+];
+const TURRET_RADIUS = 16;
+const SAFE = '#338ced', UNSAFE = '#eb6263';   // 판단 그림의 색: 피할 수 있는 방향과 맞는 방향
+
+const dodge = {
+  turrets: [], volleys: [],                   // 포탑들, 아직 끝나지 않은 사격들
+  tries: 0, dodged: 0,                        // 끝난 사격 수와 그중 한 발도 안 맞은 수
+  home: { x: 0, y: 0 },                       // 자동 회피가 피한 뒤 돌아가는 자리
+  plan: null, rose: null,                     // 지금 따르는 회피 계획, 화면에 그릴 방향별 판단
+  px: 0, py: 0, vx: 0, vy: 0,                 // 예측 사격이 쓰는 사수의 직전 위치와 속도
+};
+
+buildKnobs($('dodgeKnobs'), DODGE_KNOBS);
+$('dodgeDefaults').addEventListener('click', () => {
+  for (const t of DODGE_KNOBS) if (typeof t !== 'string') t.value = t.initial;
+  showKnobs(DODGE_KNOBS, true);
+  newGame();
+});
+
+// 포탑을 가운데 둘레에 고르게 놓습니다. 방 밖으로 나가면 벽 안쪽으로 당깁니다.
+function placeTurrets() {
+  const edge = WALL + TURRET_RADIUS + 4;
+  dodge.home = { x: world.w / 2, y: world.h / 2 };
+  dodge.turrets.forEach((t, i) => {
+    const a = i * TAU / dodge.turrets.length + (world.w >= world.h ? 0 : TAU / 4);   // 첫 포탑은 방의 긴 쪽에
+    t.x = clamp(dodge.home.x + Math.cos(a) * DODGE.distance, edge, world.w - edge);
+    t.y = clamp(dodge.home.y + Math.sin(a) * DODGE.distance, edge, world.h - edge);
+  });
+}
+
+function setupDodge() {
+  dodge.turrets = Array.from({ length: DODGE.turrets }, (_, i) =>
+    ({ x: 0, y: 0, angle: 0, recoil: 0, timer: 0.8 + i * DODGE.every / DODGE.turrets, volley: null }));
+  placeTurrets();
+  Object.assign(dodge, { volleys: [], tries: 0, dodged: 0, plan: null, rose: null, px: player.x, py: player.y, vx: 0, vy: 0 });
+  pilot.x = pilot.y = 0;
+  showDodge();
+}
+
+/* ───────── 이론 ─────────
+   한 발을 몸 중심으로 곧장 쏘고, 사수는 반응한 뒤 가장 유리한 방향으로 움직인다고 할 때의 계산입니다.
+   반응하는 순간 투사체가 L만큼 떨어져 있으면, 둘 사이가 가장 가까워질 때의 거리는 많아야 L × (이동 속도 ÷ 탄속)입니다.
+   (가장 유리한 방향은 정확히 옆이 아니라 조금 뒤로 물러나는 쪽입니다.)
+   이 값이 (몸 반지름 + 투사체 반지름)보다 커야 피합니다. 투사체보다 빠르면 닿기 전에 반응하기만 하면 됩니다. */
+const muzzleGap = () => TURRET_RADIUS + DODGE.radius + 1;   // 포탑 중심에서 투사체가 나오는 곳까지
+const dodgeNeed = () => PLAYER.radius + DODGE.radius;       // 두 중심이 이보다 가까우면 맞습니다
+const dodgeWait = () => DODGE.react - DODGE.windup;         // 쏜 뒤 움직이기까지 걸리는 시간. 음수면 쏘기 전에 움직입니다
+
+// 이 거리보다 가까우면 반응해서는 피할 수 없습니다. 언제나 피할 수 있으면 0입니다.
+function deadZone(speed = DODGE.speed) {
+  return Math.max(0, muzzleGap() + speed * dodgeWait() + dodgeNeed() * Math.max(1, speed / DODGE.moveSpeed));
+}
+
+// 거리 d에서 이 탄속을 넘으면 피할 수 없습니다. 어떤 탄속이든 피할 수 있으면 Infinity입니다.
+function deadSpeed(d) {
+  const s = DODGE.moveSpeed, wait = dodgeWait(), room = d - muzzleGap(), slope = wait + dodgeNeed() / s;
+  if (slope <= 0) return Infinity;
+  const limit = room / slope;
+  if (limit >= s) return limit;
+  return wait > 0 ? Math.max(0, (room - dodgeNeed()) / wait) : room > dodgeNeed() ? Infinity : 0;
+}
+
+function showDodge() {
+  if (quiet) return;
+  const d = Math.min(...dodge.turrets.map(t => dist(t, player))), zone = deadZone(), limit = deadSpeed(d);
+  const need = dodgeNeed(), flight = Math.max(0, d - muzzleGap() - need) / DODGE.speed;
+  const text = `옆으로 ${need}만큼 비켜야 합니다.\n`
+    + `가장 가까운 포탑까지 ${Math.round(d)}: 날아오는 데 ${flight.toFixed(2)}초`
+    + `${DODGE.windup ? `, 예고 ${DODGE.windup.toFixed(2)}초` : ''}, 반응에 ${DODGE.react.toFixed(2)}초.\n`
+    + (zone ? `한계 거리 ${Math.round(zone)}: ${d < zone ? '지금은 그보다 가까워서 보고 피할 수 없습니다.' : '지금은 그보다 멀어서 보고 피할 수 있습니다.'}`
+      : '이 설정에서는 어느 거리에서든 피할 수 있습니다.')
+    + (limit < Infinity ? `\n이 거리에서는 탄속 ${Math.round(limit)}부터 못 피합니다.` : '\n이 거리에서는 탄속이 아무리 빨라도 피합니다.');
+  if ($('dodgeTheory').textContent !== text) $('dodgeTheory').textContent = text;
+  const tally = dodge.tries ? `${dodge.tries}번 중 ${dodge.dodged}번 피함 (${Math.round(dodge.dodged / dodge.tries * 100)}%)` : '아직 끝난 사격이 없습니다.';
+  if ($('dodgeTally').textContent !== tally) $('dodgeTally').textContent = tally;
+  $('left').textContent = `${dodge.dodged}/${dodge.tries}`;
+}
+
+/* ───────── 포탑 ───────── */
+// 예측 사격: 사수가 지금 속도로 계속 간다고 보고, 투사체와 만나는 지점을 겨눕니다.
+function intercept(t) {
+  const px = player.x + dodge.vx * DODGE.windup - t.x, py = player.y + dodge.vy * DODGE.windup - t.y;
+  const a = dodge.vx * dodge.vx + dodge.vy * dodge.vy - DODGE.speed * DODGE.speed;
+  const b = 2 * (px * dodge.vx + py * dodge.vy), c = px * px + py * py, root = b * b - 4 * a * c;
+  if (a >= 0 || root < 0) return Math.atan2(py, px);          // 따라잡을 수 없으면 그냥 지금 위치를
+  const time = (-b - Math.sqrt(root)) / (2 * a);
+  return Math.atan2(py + dodge.vy * time, px + dodge.vx * time);
+}
+
+// 방향을 정합니다. 예고 시간이 있으면 그동안 방향을 보여 주고 나서 쏩니다.
+function lockAim(t) {
+  const base = DODGE.lead ? intercept(t) : Math.atan2(player.y - t.y, player.x - t.x);
+  const n = DODGE.volley, fan = DODGE.spread * Math.PI / 180;
+  t.angle = base;
+  t.volley = {
+    turret: t, cueAt: clock, fireAt: clock + DODGE.windup, fired: false, seen: false, hit: false, bullets: [],
+    dirs: n === 1 ? [base] : Array.from({ length: n }, (_, i) => base + fan * (i / (n - 1) - 0.5)),
+  };
+  dodge.volleys.push(t.volley);
+}
+
+function launch(v) {
+  const t = v.turret;
+  for (const a of v.dirs) {
+    const b = {
+      x: t.x + Math.cos(a) * muzzleGap(), y: t.y + Math.sin(a) * muzzleGap(),
+      vx: Math.cos(a) * DODGE.speed, vy: Math.sin(a) * DODGE.speed, angle: a,
+      speed: DODGE.speed, from: 'enemy', r: DODGE.radius, volley: v,
+    };
+    v.bullets.push(b);
+    bullets.push(b);
+  }
+  v.fired = true;
+  t.volley = null;
+  t.recoil = 1;
+  sound.enemyShot();
+}
+
+// update의 맨 앞에서 불립니다.
+function dodgeUpdate(dt) {
+  dodge.vx = (player.x - dodge.px) / dt;
+  dodge.vy = (player.y - dodge.py) / dt;
+  dodge.px = player.x;
+  dodge.py = player.y;
+  for (const t of dodge.turrets) {
+    t.recoil = Math.max(0, t.recoil - dt * 8);
+    if (t.volley) { if (clock >= t.volley.fireAt) launch(t.volley); continue; }
+    t.angle = Math.atan2(player.y - t.y, player.x - t.x);
+    if ((t.timer -= dt) > 0) continue;
+    t.timer = DODGE.every;
+    lockAim(t);
+    if (!DODGE.windup) launch(t.volley);
+  }
+  dodge.volleys = dodge.volleys.filter(v => {  // 투사체가 모두 사라진 사격은 결과를 셉니다
+    if (!v.fired || v.bullets.some(b => !b.dead)) return true;
+    dodge.tries++;
+    if (!v.hit) dodge.dodged++;
+    return false;
+  });
+  showDodge();
+}
+
+/* ───────── 자동 회피 ─────────
+   사격을 알아챈 순간(신호 + 반응 시간)에 한 번 계획을 세웁니다.
+   '이 방향으로 이만큼 가고 멈춘다'는 후보들을 앞으로 돌려 보고, 안 맞는 것 가운데 가장 조금 움직이는 것을 고릅니다.
+   그런 후보가 없으면 중간에 방향을 한 번 꺾는 길까지 찾아봅니다. */
+const SPOKES = 24, TURNS = 16;
+const MOVES = [0.1, 0.2, 0.35, 0.55, 0.9];
+
+function planDodge() {
+  const threats = [];                         // 알아챈 투사체들. 아직 안 쏜 것은 delay초 뒤에 나옵니다
+  for (const v of dodge.volleys) {
+    if (!v.seen) continue;
+    if (v.fired) {
+      for (const b of v.bullets) if (!b.dead) threats.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, delay: 0 });
+    } else {
+      for (const a of v.dirs) {
+        threats.push({
+          x: v.turret.x + Math.cos(a) * muzzleGap(), y: v.turret.y + Math.sin(a) * muzzleGap(),
+          vx: Math.cos(a) * DODGE.speed, vy: Math.sin(a) * DODGE.speed, delay: v.fireAt - clock,
+        });
+      }
+    }
+  }
+  if (!threats.length) return;
+  const s = DODGE.moveSpeed, need = PLAYER.radius + DODGE.radius + 1.5, edge = WALL + PLAYER.radius;
+  const horizon = Math.min(4, Math.max(...threats.map(b => b.delay)) + Math.hypot(world.w, world.h) / DODGE.speed);
+  const step = Math.min(1 / 60, need * 0.4 / (DODGE.speed + s));   // 빠른 투사체가 몸을 건너뛰지 않을 만큼 잘게
+
+  // 구간들([가로, 세로, 끝나는 시각])을 따라 움직였을 때 처음 맞는 시각. 끝까지 안 맞으면 Infinity
+  const firstHit = legs => {
+    let x = player.x, y = player.y;
+    for (let t = 0; t < horizon; t += step) {
+      const leg = legs.find(l => t < l[2]);
+      if (leg) {
+        x = clamp(x + leg[0] * s * step, edge, world.w - edge);
+        y = clamp(y + leg[1] * s * step, edge, world.h - edge);
+      }
+      for (const b of threats) {
+        const age = t + step - b.delay;
+        if (age >= 0 && Math.hypot(b.x + b.vx * age - x, b.y + b.vy * age - y) < need) return t;
+      }
+    }
+    return Infinity;
+  };
+
+  const spokes = [];                          // 방향마다, 안 맞으려면 최소 얼마나 가야 하는지 (못 피하면 null)
+  let best = null;
+  if (firstHit([]) === Infinity) best = { legs: [], cost: 0 };
+  for (let i = 0; i < SPOKES; i++) {
+    const a = i * TAU / SPOKES, dx = Math.cos(a), dy = Math.sin(a);
+    const move = [...MOVES, horizon].find(m => firstHit([[dx, dy, m]]) === Infinity) ?? null;
+    spokes.push({ a, move });
+    if (move === null || best?.cost === 0) continue;
+    const cost = move + dist({ x: player.x + dx * s * move, y: player.y + dy * s * move }, dodge.home) * 1e-4;   // 같으면 제자리에 가까운 쪽
+    if (!best || cost < best.cost) best = { legs: [[dx, dy, move]], cost };
+  }
+  if (!best) {                                // 한 방향으로는 안 됩니다. 한 번 꺾는 길을 찾습니다
+    search: for (const total of [0.5, 0.8, 1.2]) {
+      for (const turn of [0.15, 0.3, 0.5]) {
+        for (let i = 0; i < TURNS; i++) {
+          for (let j = 0; j < TURNS; j++) {
+            const a = i * TAU / TURNS, b = j * TAU / TURNS;
+            const legs = [[Math.cos(a), Math.sin(a), turn], [Math.cos(b), Math.sin(b), total]];
+            if (i !== j && firstHit(legs) === Infinity) { best = { legs, cost: total }; break search; }
+          }
+        }
+      }
+    }
+  }
+  if (!best) {                                // 그래도 없으면 가장 늦게 맞는 방향으로
+    let latest = -1;
+    for (const { a } of spokes) {
+      const legs = [[Math.cos(a), Math.sin(a), horizon]], hit = firstHit(legs);
+      if (hit > latest) { latest = hit; best = { legs: [[legs[0][0], legs[0][1], hit]], cost: Infinity }; }
+    }
+  }
+  dodge.plan = { legs: best.legs.map(([dx, dy, until]) => [dx, dy, clock + until]) };
+  dodge.rose = { x: player.x, y: player.y, at: clock, spokes, legs: best.legs, hopeless: best.cost === Infinity };
+}
+
+// steer가 쓸 이동 방향을 정합니다. update에서 autopilot 자리에 불립니다.
+function dodgePilot() {
+  let fresh = false;
+  for (const v of dodge.volleys) {
+    if (v.seen || clock < v.cueAt + DODGE.react) continue;
+    v.seen = fresh = true;
+  }
+  if (fresh) planDodge();
+  const leg = dodge.plan?.legs.find(l => clock < l[2]);
+  if (leg) { [pilot.x, pilot.y] = leg; return; }
+  // 알아챈 투사체가 아직 오고 있으면 그 자리에서 기다립니다. 지나간 투사체는 더 빠르니 뒤따라가도 닿지 않습니다
+  const past = b => (b.x - player.x) * b.vx + (b.y - player.y) * b.vy > (dodgeNeed() + 4) * b.speed;
+  const coming = dodge.volleys.some(v => v.seen && (!v.fired
+    || v.bullets.some(b => !b.dead && (DODGE.moveSpeed >= b.speed || !past(b)))));
+  const d = dist(player, dodge.home);
+  const back = !coming && d > 6;              // 다 지나갔으면 제자리로 돌아갑니다
+  pilot.x = back ? (dodge.home.x - player.x) / d : 0;
+  pilot.y = back ? (dodge.home.y - player.y) / d : 0;
+}
+
+// 자동 회피로 사격 1000번을 화면 없이 빠르게 돌려 피한 비율을 냅니다.
+async function runDodgeBatch(shots) {
+  if (batching) return;
+  batching = quiet = true;
+  newGame();
+  for (let steps = 0; dodge.tries < shots && clock < 36000; steps++) {
+    update(1 / 60);
+    if (steps % 20000 === 19999) {
+      $('dodgeBatchResult').textContent = `돌리는 중… ${dodge.tries}/${shots}`;
+      await new Promise(done => setTimeout(done));
+    }
+  }
+  const { tries, dodged } = dodge, zone = deadZone(), far = Math.round(dist(dodge.turrets[0], dodge.home));
+  batching = quiet = false;
+  newGame();
+  $('dodgeBatchResult').textContent = `자동 회피로 ${tries}번: ${dodged}번 피함 (${Math.round(dodged / tries * 100)}%)\n`
+    + (DODGE.volley === 1 && !DODGE.lead && DODGE.turrets === 1
+      ? `이론: 거리 ${far}, 한계 거리 ${Math.round(zone)} → ${far < zone ? '못 피함' : '피함'}`
+      : '여러 발이거나 예측 사격이면 한 발짜리 이론값과는 맞지 않습니다.');
+}
+$('dodgeBatch').addEventListener('click', () => runDodgeBatch(1000));
+
+/* ───────── 그리기 ───────── */
+// 바닥 바로 위에 깔리는 것들: 한계 거리, 예고선, 맞는 띠
+function drawDodgeUnder() {
+  const zone = deadZone();
+  if (DODGE.think) {
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = color.mark;
+    for (const t of dodge.turrets) {          // 이 원 안에서는 보고 피할 수 없습니다
+      if (!zone || zone > 3000) continue;
+      ctx.globalAlpha = 0.07;
+      shape(t.x, t.y, zone, 0, 0, color.mark);
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, zone, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.1;
+    ctx.lineCap = 'butt';
+    for (const b of bullets) {                // 몸의 중심이 이 띠 안에 있으면 맞습니다
+      if (!b.r) continue;
+      ctx.lineWidth = (PLAYER.radius + b.r) * 2;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x + b.vx / b.speed * 2000, b.y + b.vy / b.speed * 2000);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = color.mark;               // 예고: 쏘기 전에 보여 주는 방향
+  ctx.lineWidth = DODGE.radius * 2;
+  ctx.lineCap = 'butt';
+  for (const v of dodge.volleys) {
+    if (v.fired) continue;
+    ctx.globalAlpha = 0.15 + 0.35 * (1 - (v.fireAt - clock) / (DODGE.windup || 1));
+    for (const a of v.dirs) {
+      ctx.beginPath();
+      ctx.moveTo(v.turret.x + Math.cos(a) * muzzleGap(), v.turret.y + Math.sin(a) * muzzleGap());
+      ctx.lineTo(v.turret.x + Math.cos(a) * 2000, v.turret.y + Math.sin(a) * 2000);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 맨 위에 그리는 것들: 포탑, 그리고 자동 회피가 방금 내린 판단
+function drawDodgeOver() {
+  for (const t of dodge.turrets) drawActor(t, TURRET_RADIUS, color.side, color.pale);
+  const zone = deadZone();
+  if (DODGE.think && zone && zone < 3000) {
+    for (const t of dodge.turrets) label('이 안에서는 보고 못 피함', t.x, clamp(t.y - zone - 12, WALL + 14, world.h - WALL - 14), color.hero);
+  }
+  const rose = dodge.rose;
+  if (!DODGE.think || !rose || clock - rose.at > 1.4) return;
+  ctx.globalAlpha = Math.min(1, (1.4 - (clock - rose.at)) / 0.4);
+  ctx.lineCap = 'round';
+  for (const { a, move } of rose.spokes) {    // 방향별 판단: 긴 파랑은 피할 수 있는 쪽, 짧은 빨강은 맞는 쪽
+    const from = PLAYER.radius + 6, to = from + (move === null ? 12 : 34);
+    ctx.strokeStyle = move === null ? UNSAFE : SAFE;
+    ctx.lineWidth = move === null ? 3 : 4;
+    ctx.beginPath();
+    ctx.moveTo(rose.x + Math.cos(a) * from, rose.y + Math.sin(a) * from);
+    ctx.lineTo(rose.x + Math.cos(a) * to, rose.y + Math.sin(a) * to);
+    ctx.stroke();
+  }
+  let x = rose.x, y = rose.y, since = 0;      // 고른 길
+  for (const [dx, dy, until] of rose.legs) {
+    const length = (until - since) * DODGE.moveSpeed;
+    arrow(x, y, dx * length, dy * length, 6, color.hero);
+    x += dx * length;
+    y += dy * length;
+    since = until;
+  }
+  label(rose.hopeless ? '피할 길 없음' : rose.legs.length ? '회피' : '그대로', rose.x, rose.y - PLAYER.radius - 52, color.hero);
+  ctx.globalAlpha = 1;
+}

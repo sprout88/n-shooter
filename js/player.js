@@ -16,7 +16,7 @@ function aim() {
 }
 
 function fire() {
-  if (over) return;                           // 판이 끝난 뒤에는 쏘지 않습니다
+  if (over || lab.dodge) return;              // 판이 끝난 뒤에는 쏘지 않습니다. 투사체 실험실에서는 피하기만 합니다
   if (lab.ammo) {
     if (player.reloading > 0) return;
     if (!player.ammo) { sound.empty(); reload(); return; }

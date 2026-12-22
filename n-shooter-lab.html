@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>N 슈터 랩</title>
-<meta name="claude:search" content="N 슈터 랩(n-shooter-lab)은 위에서 내려다보는 2D 교전 실험실입니다. WASD로 사수를 움직이고 마우스로 조준해 쏩니다. 탭으로 여러 실험실을 오갑니다: 고정 과녁 사격장, 총잡이와 돌격형과 우회형 적이 나오는 교전, 주먹으로 덤비는 돌격형과 맞서는 근접전, 증원이 문으로 들어오는 일대다, 엄폐물과 잠입이 있는 방, 값을 조절하고 자동 조종으로 여러 판을 돌려 승률을 보는 시뮬레이션. n-shooter-lab, top-down shooter, combat simulator.">
+<meta name="claude:search" content="N 슈터 랩(n-shooter-lab)은 위에서 내려다보는 2D 교전 실험실입니다. WASD로 사수를 움직이고 마우스로 조준해 쏩니다. 탭으로 여러 실험실을 오갑니다: 고정 과녁 사격장, 총잡이와 돌격형과 우회형 적이 나오는 교전, 주먹으로 덤비는 돌격형과 맞서는 근접전, 증원이 문으로 들어오는 일대다, 엄폐물과 잠입이 있는 방, 값을 조절하고 자동 조종으로 여러 판을 돌려 승률을 보는 시뮬레이션, 탄속과 거리와 반응 시간에 따라 투사체를 보고 피할 수 있는지 따지는 투사체 실험실. n-shooter-lab, top-down shooter, combat simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
@@ -21,7 +21,7 @@
     <div id="hpBox" hidden><dt>체력</dt><dd id="hp"></dd></div>
     <div id="ammoBox" hidden><dt>탄</dt><dd id="ammo"></dd></div>
     <div><dt id="leftLabel">남은 타겟</dt><dd id="left"></dd></div>
-    <div><dt>발사</dt><dd id="shots"></dd></div>
+    <div id="shotsBox"><dt>발사</dt><dd id="shots"></dd></div>
   </dl>
   <button id="sound"><span id="soundText"></span><span class="mouse"> (M)</span></button>
   <button id="restart">다시 시작<span class="mouse"> (Enter)</span></button>
@@ -64,6 +64,15 @@
     <canvas id="net" aria-label="사수를 조종하는 신경망. 왼쪽이 입력, 오른쪽이 출력입니다."></canvas>
     <p class="hint">왼쪽은 보는 것, 오른쪽은 하는 것입니다. 파랑은 양수, 빨강은 음수이고, 지금 신호가 많이 흐르는 연결일수록 진하고 굵습니다.</p>
   </aside>
+  <aside id="dodgePanel" class="side" aria-label="투사체 값 조절" hidden>
+    <h3>이론</h3>
+    <p id="dodgeTheory" role="status"></p>
+    <p id="dodgeTally" role="status"></p>
+    <div id="dodgeKnobs"></div>
+    <div class="row"><button id="dodgeBatch">1000번 쏴 보기</button><button id="dodgeDefaults">기본값</button></div>
+    <p id="dodgeBatchResult" role="status"></p>
+    <p class="hint">점선 원은 한계 거리, 옅은 띠는 몸의 중심이 들어가면 맞는 자리입니다. 사수 둘레의 파란 살은 피할 수 있는 방향, 빨간 살은 맞는 방향입니다.</p>
+  </aside>
 </main>
 
 <!-- 모듈이 아닌 일반 스크립트라서 파일을 더블클릭해 열어도 동작합니다. 순서대로 불러오며, 맨 위 선언을 서로 공유합니다. -->
@@ -79,6 +88,7 @@
 <script src="js/update.js"></script>
 <script src="js/panel.js"></script>
 <script src="js/brain.js"></script>
+<script src="js/dodge.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/main.js"></script>
 </body>

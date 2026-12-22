@@ -17,7 +17,7 @@ let lab = LABS[0];                            // 지금 열려 있는 실험실
 const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
 const pendingCount = () => pending.reduce((n, w) => n + count(w.spawn), 0);
 const combat = () => !!(lab.panel || lab.enemies);
-const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on);
+const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
 
 // 시뮬레이션 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
 const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker } : lab.enemies ?? {};
@@ -50,6 +50,7 @@ function newGame() {
   total = targets.length + enemies.length + pendingCount();
   shots = hits = clock = 0;
   over = '';
+  if (lab.dodge) setupDodge();
   if (quiet) return;
   $('result').hidden = true;
   showScore();
@@ -61,12 +62,13 @@ function openLab(id, fresh = true) {
   lab = LABS.find(l => l.id === id) ?? LABS[0];
   for (const b of $('labs').children) b.setAttribute('aria-pressed', b.dataset.lab === lab.id);
   try { history.replaceState(null, '', '#' + lab.id); } catch {}
-  const keys = ['WASD 이동', '클릭 발사'];
+  const keys = lab.dodge ? ['WASD 이동'] : ['WASD 이동', '클릭 발사'];
   if (lab.ammo) keys.push('R 재장전');
   $('keys').textContent = lab.brain ? '신경망이 사수를 조종합니다.' : keys.join(' · ') + '.';
   $('note').textContent = lab.note ?? '';
   $('panel').hidden = !lab.panel;
   $('brainPanel').hidden = !lab.brain;
+  $('dodgePanel').hidden = !lab.dodge;
   applyTuning(!!lab.panel);
   if (fresh) newGame();
 }
@@ -74,7 +76,7 @@ function openLab(id, fresh = true) {
 LABS.forEach((l, i) => {
   const b = document.createElement('button');
   b.dataset.lab = l.id;
-  b.innerHTML = `<span class="mouse">${i + 1} </span>`;
+  b.innerHTML = `<span class="mouse">${(i + 1) % 10} </span>`;
   b.append(l.name);
   b.addEventListener('click', () => openLab(l.id));
   $('labs').append(b);
@@ -145,8 +147,9 @@ function showScore() {
   $('hp').textContent = Math.max(0, player.hp);
   $('ammoBox').hidden = !lab.ammo;
   $('ammo').textContent = `${player.ammo}/${player.reserve === Infinity ? '∞' : player.reserve}`;
-  $('leftLabel').textContent = combat() ? '남은 적' : '남은 타겟';
-  $('left').textContent = targets.length + enemies.length + pendingCount();
+  $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 타겟';
+  $('left').textContent = lab.dodge ? `${dodge.dodged}/${dodge.tries}` : targets.length + enemies.length + pendingCount();
+  $('shotsBox').hidden = !!lab.dodge;
   $('shots').textContent = shots;
 }
 

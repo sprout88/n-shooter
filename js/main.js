@@ -22,6 +22,7 @@ function resize() {
     d.y = clamp(d.y, WALL, h - WALL);
   }
   buildNodes();
+  if (lab.dodge) placeTurrets();
   pushOutWalls(player, PLAYER.radius);
   player.x = clamp(player.x, WALL + PLAYER.radius, w - WALL - PLAYER.radius);
   player.y = clamp(player.y, WALL + PLAYER.radius, h - WALL - PLAYER.radius);
