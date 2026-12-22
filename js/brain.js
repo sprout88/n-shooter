@@ -324,20 +324,30 @@ function drawNet() {
   const yIn = i => rows(SENSES.length, i);
   const yHid = i => rows(BRAIN.hidden, i) * 0.8 + h * 0.1;
   const yOut = i => rows(ACTS.length, i) * 0.6 + h * 0.2;
+  // 연결은 400개 가까이 되므로, 부호와 신호 세기가 비슷한 것끼리 묶어 묶음마다 한 번에 긋습니다
+  const LEVELS = 4, bundles = Array.from({ length: LEVELS * 2 }, () => []);
   const link = (x0, y0, x1, y1, weight, signal) => {
     const flow = Math.abs(weight * signal);
     if (flow < 0.06) return;
-    g.strokeStyle = tint(weight * signal > 0 ? 1 : -1, Math.min(0.9, flow * 0.55));
-    g.lineWidth = Math.min(3, 0.6 + Math.abs(weight));
-    g.beginPath();
-    g.moveTo(x0, y0);
-    g.lineTo(x1, y1);
-    g.stroke();
+    const level = Math.min(LEVELS - 1, Math.floor(flow * 0.55 / 0.9 * LEVELS));
+    bundles[level + (weight * signal > 0 ? 0 : LEVELS)].push(x0, y0, x1, y1);
   };
   for (let hd = 0; hd < BRAIN.hidden; hd++) {
     for (let i = 0; i < SENSES.length; i++) link(x[0], yIn(i), x[1], yHid(hd), weight1(genome, hd, i), view.input[i]);
     for (let o = 0; o < ACTS.length; o++) link(x[1], yHid(hd), x[2], yOut(o), weight2(genome, o, hd), view.hidden[hd]);
   }
+  bundles.forEach((lines, b) => {
+    if (!lines.length) return;
+    const level = b % LEVELS;
+    g.strokeStyle = tint(b < LEVELS ? 1 : -1, 0.9 * (level + 1) / LEVELS);
+    g.lineWidth = 0.8 + level * 0.6;          // 신호가 셀수록 진하고 굵게
+    g.beginPath();
+    for (let i = 0; i < lines.length; i += 4) {
+      g.moveTo(lines[i], lines[i + 1]);
+      g.lineTo(lines[i + 2], lines[i + 3]);
+    }
+    g.stroke();
+  });
   const node = (cx, cy, value, r) => {
     g.fillStyle = tint(value);
     g.strokeStyle = '#2b2c33';

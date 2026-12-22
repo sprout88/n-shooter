@@ -37,10 +37,24 @@ function drawFloor() {
     for (let y = h / 2 % GRID; y < h - WALL; y += GRID) if (y > WALL) { ctx.moveTo(WALL, y); ctx.lineTo(w - WALL, y); }
     ctx.stroke();
   }
-  if (LOOK.traces) {
+  if (LOOK.traces && marks.length) {          // 흔적은 수백 개가 쌓이므로, 색과 진하기가 같은 것끼리 모아 한 번에 칠합니다
+    const groups = new Map();
     for (const m of marks) {
-      ctx.globalAlpha = m.alpha;
-      for (const blob of m.blobs) shape(m.x + blob.x, m.y + blob.y, blob.r, 0, 0, color[m.tone]);
+      const key = m.tone + m.alpha;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(m);
+    }
+    for (const group of groups.values()) {
+      ctx.beginPath();
+      for (const m of group) {
+        for (const blob of m.blobs) {
+          ctx.moveTo(m.x + blob.x + blob.r, m.y + blob.y);
+          ctx.arc(m.x + blob.x, m.y + blob.y, blob.r, 0, TAU);
+        }
+      }
+      ctx.globalAlpha = group[0].alpha;
+      ctx.fillStyle = color[group[0].tone];
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
