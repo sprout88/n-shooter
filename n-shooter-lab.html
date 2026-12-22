@@ -352,29 +352,14 @@ main{position:relative;flex:1;min-height:260px}
     ctx.fill();
   }
 
+  // 바닥에는 벽 위치를 알려 주는 테두리만 그립니다.
   function drawFloor() {
-    const { w, h } = world, x = w / 2, y = h / 2, ring = 96, corner = 34;
+    const { w, h } = world;
     ctx.fillStyle = color.floor;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = color.line;
     ctx.lineWidth = 5;
     ctx.strokeRect(WALL, WALL, w - WALL * 2, h - WALL * 2);
-    ctx.beginPath();
-    if (w > h) {
-      ctx.moveTo(x, WALL); ctx.lineTo(x, y - ring);
-      ctx.moveTo(x, y + ring); ctx.lineTo(x, h - WALL);
-    } else {
-      ctx.moveTo(WALL, y); ctx.lineTo(x - ring, y);
-      ctx.moveTo(x + ring, y); ctx.lineTo(w - WALL, y);
-    }
-    ctx.moveTo(x + ring, y);
-    ctx.arc(x, y, ring, 0, TAU);
-    ctx.stroke();
-    [[WALL, WALL], [w - WALL, WALL], [w - WALL, h - WALL], [WALL, h - WALL]].forEach(([cx, cy], i) => {
-      ctx.beginPath();
-      ctx.arc(cx, cy, corner, i * TAU / 4, (i + 1) * TAU / 4);
-      ctx.stroke();
-    });
   }
 
   function drawTarget(t) {
