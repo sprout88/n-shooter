@@ -177,6 +177,12 @@ function drawEnemy(e) {
   const pull = ROLES[e.role].gun && e.cooldown < ENEMY.tell ? 1 - Math.max(0, e.cooldown) / ENEMY.tell : 0;
   drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun, pull);
   if (ROLES[e.role].still) shape(e.x, e.y, 7, 4, TAU / 8, e.hurt > 0.4 ? color.mark : color.pale);   // 고정된 적은 가운데에 네모 표시
+  const gap = 9, top = e.y - ENEMY.radius - 17;   // 체력: 머리 위의 점. 남은 만큼 진하고, 잃은 만큼 옅습니다
+  for (let i = 0; i < e.full; i++) {
+    ctx.globalAlpha = i < e.hp ? 1 : 0.22;
+    shape(e.x + (i - (e.full - 1) / 2) * gap, top, 3, 0, 0, color.hero);
+  }
+  ctx.globalAlpha = 1;
   if (e.stun > 0) {                           // 경직: 남은 시간만큼 줄어드는 고리
     ctx.strokeStyle = color.pale;
     ctx.lineWidth = 4;
