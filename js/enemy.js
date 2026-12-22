@@ -65,7 +65,10 @@ function moveEnemy(e, dt) {
   const fromX = e.x, fromY = e.y;
   e.recoil = Math.max(0, e.recoil - dt * 8);
   e.hurt = Math.max(0, e.hurt - dt * 5);
-  if (!over) act(e, dt);
+  if (e.stun > 0) {                           // 경직: 움직이지도 쏘지도 못하고, 발사 대기도 멈춥니다
+    const role = ROLES[e.role];
+    if ((e.stun -= dt) <= 0 && ENEMY.staggerReset && role.gun) e.cooldown = role.fireEvery * ENEMY.fireScale * random(0.8, 1.2);
+  } else if (!over) act(e, dt);
 
   const still = ROLES[e.role].still;          // 고정된 적은 같은 고정된 적에게만 밀려납니다
   for (const other of [player, ...enemies]) { // 사수나 다른 적과 겹치면 밀려납니다
