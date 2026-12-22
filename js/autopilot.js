@@ -1,10 +1,14 @@
 // 플레이어 자동 조종
 
+// 엄폐물이 사선을 가로막은 적인지. 세 방식 모두 가려진 적은 뒤로 미루고, 쏠 수 있는 적이 하나도 없을 때만 쏩니다(엄폐물이 닳습니다).
+const HIDDEN = 1e4;                           // 가려진 적에게 매기는 벌점. 다른 어떤 차이보다 큽니다
+const hidden = e => covers.some(o => segmentDistance(o, player, e) < COVER.radius + BULLET.radius);
+
 /* 최근접 표적 고르기: 가장 가까운 적. 돌격형은 더 가까이 있는 셈 칩니다. */
 function nearestTarget() {
   let target = null, least = Infinity;
   for (const e of enemies) {
-    const score = dist(player, e) - (e.role === 'rusher' ? 120 : 0);
+    const score = dist(player, e) - (e.role === 'rusher' ? 120 : 0) + (hidden(e) ? HIDDEN : 0);
     if (score < least) { least = score; target = e; }
   }
   return { target, scores: null };
@@ -16,13 +20,16 @@ function roundTarget() {
   const pick = () => {
     let target = null, least = Infinity;
     for (const e of enemies) {
-      const d = dist(player, e);
+      const d = dist(player, e) + (hidden(e) ? HIDDEN : 0);
       if (!pilot.shot.has(e) && d < least) { least = d; target = e; }
     }
     return target;
   };
   let target = pick();
-  if (!target) { pilot.shot.clear(); target = pick(); }
+  if (!target || hidden(target)) {            // 남은 적이 없거나 모두 가려졌으면 새 바퀴를 시작합니다
+    pilot.shot.clear();
+    target = pick();
+  }
   return { target, scores: null };
 }
 
@@ -76,7 +83,8 @@ function utilityTarget() {
     const score = gain * danger / (UTIL.soon + Math.max(acts - lands, 0))
       + (e === pilot.last ? UTIL.commit : 0) + UTIL.close * 100 / Math.max(d - (role.gun ? 0 : 120), 40);
     scores.set(e, score);
-    if (score > best) { best = score; target = e; }
+    const open = score - (hidden(e) ? HIDDEN : 0);
+    if (open > best) { best = open; target = e; }
   }
   target ??= nearestTarget().target;
   pilot.last = target;
