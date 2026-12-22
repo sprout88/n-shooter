@@ -63,12 +63,12 @@ function buildNodes() {
   links = nodes.map(a => nodes.map(b => a !== b && clearLine(a, b, PATH_PAD) ? dist(a, b) : Infinity));
 }
 
-// goal로 곧장 갈 수 없으면, 길목들을 거치는 가장 짧은 길의 첫 길목을 돌려줍니다.
+// from에서 goal까지 거쳐 갈 점들입니다. 곧장 갈 수 있으면 goal 하나이고, 막혀 있으면 길목들을 거치는 가장 짧은 길입니다.
 // 눈앞의 길목 하나만 보고 고르면 두 길목 사이를 오가며 갇히므로, 끝까지의 길을 따져 봅니다.
-function waypoint(from, goal) {
-  if (!walls.length || clearLine(from, goal, PATH_PAD)) return goal;
+function route(from, goal) {
+  if (!walls.length || clearLine(from, goal, PATH_PAD)) return [goal];
   const cost = nodes.map(n => clearLine(from, n, PATH_PAD) ? dist(from, n) : Infinity);
-  const first = nodes.map((_, i) => i), done = nodes.map(() => false);
+  const prev = nodes.map(() => -1), done = nodes.map(() => false);
   for (;;) {                                  // 가까운 길목부터 차례로 확정해 나갑니다
     let u = -1;
     for (let i = 0; i < nodes.length; i++) if (!done[i] && cost[i] < Infinity && (u < 0 || cost[i] < cost[u])) u = i;
@@ -77,7 +77,7 @@ function waypoint(from, goal) {
     for (let v = 0; v < nodes.length; v++) {
       if (cost[u] + links[u][v] >= cost[v]) continue;
       cost[v] = cost[u] + links[u][v];
-      first[v] = first[u];
+      prev[v] = u;
     }
   }
   let best = -1, least = Infinity;
@@ -85,8 +85,13 @@ function waypoint(from, goal) {
     const total = cost[i] + dist(n, goal) + (clearLine(n, goal, PATH_PAD) ? 0 : 5000);
     if (total < least) { least = total; best = i; }
   });
-  return best < 0 ? goal : nodes[first[best]];
+  const path = [goal];
+  for (let i = best; i >= 0; i = prev[i]) path.unshift(nodes[i]);   // 마지막 길목에서 거꾸로 되짚습니다
+  return path;
 }
+
+// 그 길에서 지금 향할 첫 점입니다.
+const waypoint = (from, goal) => route(from, goal)[0];
 
 // 점 p에서 선분 ab까지의 거리입니다.
 function segmentDistance(p, a, b) {

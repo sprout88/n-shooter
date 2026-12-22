@@ -154,6 +154,38 @@ function drawActor(a, r, fill, mark, gun = true) {
   }
 }
 
+// 적의 길 찾기를 보여 줍니다: 엄폐물 모서리의 길목들과 그 사이의 연결, 그리고 적마다 지금 가려는 길
+function drawPaths() {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = ctx.fillStyle = color.hero;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.12;
+  ctx.beginPath();
+  nodes.forEach((a, i) => nodes.forEach((b, j) => {
+    if (j <= i || links[i][j] === Infinity) return;
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  }));
+  ctx.stroke();
+  ctx.globalAlpha = 0.45;
+  for (const n of nodes) shape(n.x, n.y, 3, 0, 0, color.hero);
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  for (const e of enemies) {
+    if (!e.alert || !e.path) continue;
+    const tone = e.role === 'flanker' ? color.side : color.mark;
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = tone;
+    ctx.beginPath();
+    ctx.moveTo(e.x, e.y);
+    for (const p of e.path) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    for (const p of e.path.slice(0, -1)) shape(p.x, p.y, 4, 0, 0, tone);   // 거쳐 갈 길목
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
 function drawEnemy(e) {
   if (!e.alert) {                             // 경계 전의 시야를 옅게 보여 줍니다
     ctx.globalAlpha = 0.1;
@@ -192,6 +224,7 @@ function draw() {
     }
   }
   walls.forEach(drawWall);
+  if (LOOK.paths) drawPaths();
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
   if (alive && !over && lab.panel && AUTO.on && SIM.think && pilot.view) drawThinking();
   if (lab.dodge) drawDodgeOver();

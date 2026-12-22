@@ -40,7 +40,8 @@ function act(e, dt) {
   } else if (d < ENEMY.radius + PLAYER.radius + 8) {
     want = 0;
   }
-  const via = want > 0 ? waypoint(e, goal) : goal;
+  e.path = want > 0 ? route(e, goal) : null;  // 보기 설정의 '경로'가 이것을 그립니다
+  const via = e.path ? e.path[0] : goal;
   let mx = (via.x - e.x) * want, my = (via.y - e.y) * want;
   if (blocked) { mx = -dy * e.side; my = dx * e.side; }
   const m = Math.hypot(mx, my);
