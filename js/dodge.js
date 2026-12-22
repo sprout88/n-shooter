@@ -9,7 +9,7 @@ const DODGE = {
   lead: false,                                // 움직이는 방향을 보고 미리 앞을 쏘는 예측 사격
   distance: 300, turrets: 1,                  // 포탑이 가운데에서 떨어진 거리, 포탑 수
   every: 1.6, windup: 0,                      // 발사 간격, 쏘기 전에 방향을 미리 보여 주는 예고 시간
-  moveSpeed: 280, react: 0.2,                 // 피하는 쪽의 이동 속도와 반응 시간
+  react: 0.2,                                 // 피하는 쪽의 반응 시간. 이동 속도는 왼쪽 패널의 사수 값을 씁니다
   auto: true, think: true,                    // 자동 회피, 판단 보기
   premove: false,                             // 자동 회피가 발사 박자를 읽고 쏘기 전에 미리 움직였다가 꺾기
 };
@@ -26,7 +26,6 @@ const DODGE_KNOBS = [
   { label: '발사 간격 (초)', obj: DODGE, key: 'every', min: 0.05, max: 4, step: 0.05 },
   { label: '예고 시간 (초)', obj: DODGE, key: 'windup', min: 0, max: 1, step: 0.05 },
   '피하는 쪽',
-  { label: '이동 속도', obj: DODGE, key: 'moveSpeed', min: 100, max: 600, step: 10 },
   { label: '반응 시간 (초)', obj: DODGE, key: 'react', min: 0, max: 0.6, step: 0.01 },
   { label: '자동 회피', obj: DODGE, key: 'auto', live: true },
   { label: '미리 움직이기', obj: DODGE, key: 'premove' },
@@ -81,12 +80,12 @@ const dodgeWait = () => DODGE.react - DODGE.windup;         // 쏜 뒤 움직이
 
 // 이 거리보다 가까우면 반응해서는 피할 수 없습니다. 언제나 피할 수 있으면 0입니다.
 function deadZone(speed = DODGE.speed) {
-  return Math.max(0, muzzleGap() + speed * dodgeWait() + dodgeNeed() * Math.max(1, speed / DODGE.moveSpeed));
+  return Math.max(0, muzzleGap() + speed * dodgeWait() + dodgeNeed() * Math.max(1, speed / PLAYER.speed));
 }
 
 // 거리 d에서 이 탄속을 넘으면 피할 수 없습니다. 어떤 탄속이든 피할 수 있으면 Infinity입니다.
 function deadSpeed(d) {
-  const s = DODGE.moveSpeed, wait = dodgeWait(), room = d - muzzleGap(), slope = wait + dodgeNeed() / s;
+  const s = PLAYER.speed, wait = dodgeWait(), room = d - muzzleGap(), slope = wait + dodgeNeed() / s;
   if (slope <= 0) return Infinity;
   const limit = room / slope;
   if (limit >= s) return limit;
@@ -221,7 +220,7 @@ function planDodge(noticed) {
       }
     }
   }
-  const s = DODGE.moveSpeed, need = PLAYER.radius + DODGE.radius + 1.5, edge = WALL + PLAYER.radius;
+  const s = PLAYER.speed, need = PLAYER.radius + DODGE.radius + 1.5, edge = WALL + PLAYER.radius;
   const horizon = Math.min(FORESIGHT, Math.max(0, ...threats.map(b => b.delay)) + Math.hypot(world.w, world.h) / DODGE.speed);
   const reach = need + s * horizon;           // 그 시간 안에 어떻게 움직여도 닿을 수 없는 투사체는 뺍니다
   threats = threats.filter(b => {
@@ -306,7 +305,7 @@ function dodgePilot() {
   // 알아챈 투사체가 아직 오고 있으면 그 자리에서 기다립니다. 지나간 투사체는 더 빠르니 뒤따라가도 닿지 않습니다
   const past = b => (b.x - player.x) * b.vx + (b.y - player.y) * b.vy > (dodgeNeed() + 4) * b.speed;
   const coming = dodge.volleys.some(v => v.seen && (!v.fired
-    || v.bullets.some(b => !b.dead && (DODGE.moveSpeed >= b.speed || !past(b)))));
+    || v.bullets.some(b => !b.dead && (PLAYER.speed >= b.speed || !past(b)))));
   let leg = dodge.plan?.legs.find(l => clock < l[2]);
   if (!leg && coming && due && clock > dodge.planAt) {   // 멀리 있던 투사체가 가까워졌는지 다시 따져 봅니다
     planDodge(false);
@@ -455,8 +454,8 @@ function drawDodgeOver() {
   ctx.beginPath();
   ctx.moveTo(x, y);
   for (const [dx, dy, until] of rose.legs) {
-    x += dx * (until - since) * DODGE.moveSpeed;
-    y += dy * (until - since) * DODGE.moveSpeed;
+    x += dx * (until - since) * PLAYER.speed;
+    y += dy * (until - since) * PLAYER.speed;
     since = until;
     ctx.lineTo(x, y);
   }

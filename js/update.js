@@ -2,7 +2,7 @@
 
 /* ───────── 업데이트 ───────── */
 function movePlayer(dt) {
-  const [dx, dy] = steer(), speed = lab.dodge ? DODGE.moveSpeed : PLAYER.speed;
+  const [dx, dy] = steer(), speed = PLAYER.speed;
   if (!dx && !dy) return;
   const edge = WALL + PLAYER.radius;
   const next = { x: player.x + dx * speed * dt, y: player.y + dy * speed * dt };

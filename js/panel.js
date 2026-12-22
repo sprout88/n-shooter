@@ -18,12 +18,8 @@ const TUNABLES = [
   { label: '조준 흔들림', obj: ENEMY, key: 'spread', min: 0, max: 0.5, step: 0.01 },
   { label: '회전 속도', obj: ENEMY, key: 'turn', min: 1, max: 10, step: 0.5 },
   { label: '총알 속도', obj: ENEMY, key: 'bulletSpeed', min: 200, max: 1200, step: 20 },
+  '규칙',
   { label: '서로의 총알에 맞음', obj: SIM, key: 'friendly' },
-  '사수',
-  { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
-  { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
-  { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
-  { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 500, step: 10 },
   { label: '탄 부족 (적의 총을 주움)', obj: SIM, key: 'scarce' },
   '자동 조종',
   { label: '자동 조종', obj: AUTO, key: 'on', live: true },
@@ -72,6 +68,23 @@ function showKnobs(list, tuned) {
 }
 
 buildKnobs($('knobs'), TUNABLES);
+
+/* ───────── 사수의 능력 ─────────
+   왼쪽 패널입니다. 어느 실험실에서나 보이고, 여기서 바꾼 값은 모든 실험실에 적용됩니다. */
+const PLAYER_KNOBS = [
+  '사수',
+  { label: '체력', obj: PLAYER, key: 'hp', min: 1, max: 20, step: 1 },
+  { label: '이동 속도', obj: PLAYER, key: 'speed', min: 100, max: 600, step: 10 },
+  { label: '탄속', obj: BULLET, key: 'speed', min: 200, max: 2000, step: 50 },
+  { label: '탄창', obj: PLAYER, key: 'magazine', min: 1, max: 30, step: 1 },
+  { label: '재장전 시간', obj: PLAYER, key: 'reload', min: 0.2, max: 3, step: 0.1 },
+];
+buildKnobs($('playerKnobs'), PLAYER_KNOBS);
+$('playerDefaults').addEventListener('click', () => {
+  for (const t of PLAYER_KNOBS) if (typeof t !== 'string') t.value = t.initial;
+  showKnobs(PLAYER_KNOBS, true);
+  newGame();
+});
 
 // 패널이 있는 실험실에서는 패널 값을, 다른 실험실에서는 원래 값을 씁니다.
 const applyTuning = tuned => showKnobs(TUNABLES, tuned);
