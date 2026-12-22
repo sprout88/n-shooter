@@ -21,7 +21,7 @@ const limited = () => !PLAYER.endless;        // 탄창을 쓰는지. 왼쪽 패
 const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dodge && DODGE.auto);
 
 // 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
-const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry } : lab.enemies ?? {};
+const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry, homer: SIM.homer } : lab.enemies ?? {};
 
 function newGame() {
   clearTimeout(resultTimer);

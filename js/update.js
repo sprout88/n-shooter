@@ -62,13 +62,18 @@ function update(dt) {
     const radius = b.r ?? BULLET.radius;      // 투사체 실험실의 투사체는 제 반지름을 가집니다
     const steps = Math.ceil(b.speed * dt / Math.min(radius, BULLET.radius));
     for (let i = 0; i < steps && !b.dead; i++) {
+      if (b.homing && !over) {                // 유도 총알은 걸음마다 사수 쪽으로 방향을 다시 잡습니다
+        b.angle = Math.atan2(player.y - b.y, player.x - b.x);
+        b.vx = Math.cos(b.angle) * b.speed;
+        b.vy = Math.sin(b.angle) * b.speed;
+      }
       b.x += b.vx * dt / steps;
       b.y += b.vy * dt / steps;
       const near = (o, r) => Math.hypot(b.x - o.x, b.y - o.y) < r;
       const mine = b.from === 'player';
-      const target = targets.find(t => surfaceDistance(t, b.x, b.y) < radius);
+      const target = !b.homing && targets.find(t => surfaceDistance(t, b.x, b.y) < radius);   // 유도 총알은 사수 말고는 아무것에도 막히지 않습니다
       // 사수의 총알은 붙잡은 적을 지나치고, 적의 총알은 붙잡힌 적(과 아군 사격이 켜져 있으면 다른 적)에 맞습니다
-      const enemy = enemies.find(e => (mine || (friendly() && e !== b.owner))
+      const enemy = !b.homing && enemies.find(e => (mine || (friendly() && e !== b.owner))
         && near(e, ENEMY.radius + radius));   // 총알의 원과 몸의 원이 닿으면 명중입니다
       if (hitsWall(b)) {
         b.dead = true;

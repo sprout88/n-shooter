@@ -126,7 +126,7 @@ function drawEnemy(e) {
   // 쏘기 직전에는 총을 점점 뒤로 당기고, 쏘는 순간 제자리로 튀어나옵니다
   const pull = ROLES[e.role].gun && e.cooldown < ENEMY.tell ? 1 - Math.max(0, e.cooldown) / ENEMY.tell : 0;
   drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun, pull);
-  if (ROLES[e.role].still) shape(e.x, e.y, 7, 4, TAU / 8, e.hurt > 0.4 ? color.mark : color.pale);   // 고정된 적은 가운데에 네모 표시
+  if (ROLES[e.role].still) shape(e.x, e.y, 7, 4, TAU / 8, ROLES[e.role].homing ? color.gold : e.hurt > 0.4 ? color.mark : color.pale);   // 고정된 적은 가운데에 네모 표시. 유도고정은 금색
   const gap = 9, top = e.y - ENEMY.radius - 17;   // 체력: 머리 위의 점. 남은 만큼 진하고, 잃은 만큼 옅습니다
   for (let i = 0; i < e.full; i++) {
     ctx.globalAlpha = i < e.hp ? 1 : 0.22;
@@ -152,7 +152,7 @@ function draw() {
   targets.forEach(drawTarget);
   for (const b of bullets) {
     if (b.r) shape(b.x, b.y, b.r, 0, 0, color.mark);   // 투사체 실험실: 충돌하는 원 그대로
-    else drawBullet(b, b.from === 'enemy' ? color.mark : color.hero);
+    else drawBullet(b, b.homing ? color.gold : b.from === 'enemy' ? color.mark : color.hero);   // 유도 총알은 금색
   }
   enemies.forEach(drawEnemy);
   if (alive) {
