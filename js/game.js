@@ -8,6 +8,7 @@ const pilot = { x: 0, y: 0, jitter: 0, strafe: 1, swap: 0, act: '', actFor: 0, v
 const held = new Set();                       // 지금 누르고 있는 이동 키
 let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
 let targets = [], enemies = [], bullets = [], shards = [], walls = [], nodes = [], pickups = [], doors = [], pending = [];
+let marks = [];                               // 바닥에 남은 싸움의 흔적. 그림일 뿐 판에는 영향이 없습니다
 let total = 0, shots = 0, hits = 0, clock = 0, resultTimer = 0;
 let over = '';                                // 판이 끝났으면 'won' 또는 'lost'
 let quiet = false, batching = false;          // 여러 판을 몰아서 돌리는 동안에는 화면과 소리를 끕니다
@@ -45,6 +46,7 @@ function newGame() {
   bullets = [];
   shards = [];
   pickups = [];
+  marks = [];
   total = targets.length + enemies.length + pendingCount();
   shots = hits = clock = 0;
   over = '';

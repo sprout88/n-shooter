@@ -98,6 +98,7 @@ function update(dt) {
         b.dead = true;
         sound.wall();
         burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, [mine ? 'hero' : 'mark']);
+        leaveMark(b.x, b.y, 'hero', 0.3, [{ x: 0, y: 0, r: 3.5 }]);   // 총알 자국
       } else if (target) {                    // 적의 총알은 타겟에 막히기만 합니다
         b.dead = true;
         if (mine) removeTarget(target, b.angle); else sound.wall();
@@ -167,6 +168,7 @@ function kill(e, angle, head) {
   if (player.shield === e) player.shield = null;
   head ? sound.head() : sound.hit();
   burst(e.x, e.y, angle, 16, 13, 0, head ? ['gold', 'mark', 'pale'] : ['mark', 'mark', 'pale']);
+  leaveStain(e.x, e.y, angle, 'mark');
   if (lab.pickups && ROLES[e.role].gun) pickups.push({ x: e.x, y: e.y, angle: random(0, TAU) });   // 총을 떨어뜨립니다
   showScore();
   checkClear();
@@ -181,6 +183,7 @@ function hurtPlayer(angle) {
   showScore();
   if (player.hp > 0) return;
   over = 'lost';
+  leaveStain(player.x, player.y, angle, 'hero');
   sound.fall();
   burst(player.x, player.y, angle, 18, 13, 0, ['hero', 'hero', 'face']);
   endGame(800);

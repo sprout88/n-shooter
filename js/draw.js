@@ -30,6 +30,21 @@ function drawFloor() {
   ctx.fillStyle = color.floor;
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = color.line;
+  if (LOOK.grid) {                            // 가운데에서 바깥으로 GRID 간격의 격자
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = w / 2 % GRID; x < w - WALL; x += GRID) if (x > WALL) { ctx.moveTo(x, WALL); ctx.lineTo(x, h - WALL); }
+    for (let y = h / 2 % GRID; y < h - WALL; y += GRID) if (y > WALL) { ctx.moveTo(WALL, y); ctx.lineTo(w - WALL, y); }
+    ctx.stroke();
+  }
+  if (LOOK.traces) {
+    for (const m of marks) {
+      ctx.globalAlpha = m.alpha;
+      for (const blob of m.blobs) shape(m.x + blob.x, m.y + blob.y, blob.r, 0, 0, color[m.tone]);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = color.line;
   ctx.lineWidth = 5;
   ctx.strokeRect(WALL, WALL, w - WALL * 2, h - WALL * 2);
   if (!waveList().length) return;
@@ -41,19 +56,39 @@ function drawFloor() {
 }
 
 function drawWall(w) {
+  if (LOOK.halo) {
+    ctx.fillStyle = HALO;
+    ctx.fillRect(w.x - w.w / 2 - HALO_SIZE, w.y - w.h / 2 - HALO_SIZE, w.w + HALO_SIZE * 2, w.h + HALO_SIZE * 2);
+  }
+  ctx.beginPath();
+  ctx.rect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h);
   ctx.fillStyle = color.tile;
-  ctx.fillRect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h);
+  ctx.fill();
+  rim();
 }
 
 function drawTarget(t) {
-  [1, 0.68, 0.36].forEach((k, i) => shape(t.x, t.y, t.r * k, t.sides, t.angle, i % 2 ? color.pale : color.mark));
+  if (LOOK.halo) shape(t.x, t.y, t.r + HALO_SIZE, t.sides, t.angle, HALO);
+  [1, 0.68, 0.36].forEach((k, i) => {
+    shape(t.x, t.y, t.r * k, t.sides, t.angle, i % 2 ? color.pale : color.mark);
+    if (!i) rim();
+  });
 }
 
 function drawBullet(b, fill) {
   const cos = Math.cos(b.angle), sin = Math.sin(b.angle);
   ctx.lineCap = 'round';
-  ctx.lineWidth = BULLET.radius * 2;
   ctx.strokeStyle = fill;
+  if (LOOK.traces) {                          // 지나온 길의 옅은 꼬리
+    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - cos * 70, b.y - sin * 70);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.lineWidth = BULLET.radius * 2;
   ctx.beginPath();
   ctx.moveTo(b.x, b.y);
   ctx.lineTo(b.x - cos * 14, b.y - sin * 14);
@@ -79,7 +114,9 @@ function drawPickup(p) {
 // 위에서 본 사람은 충돌 크기와 똑같은 반지름 r의 원입니다. 원 밖으로는 아무것도 나오지 않습니다.
 // 안쪽 표시가 바라보는 방향과 무기를 알립니다: 총이 있으면 중심에서 가장자리까지의 막대, 맨손이면 앞을 가리키는 쐐기.
 function drawActor(a, r, fill, mark, gun = true) {
+  if (LOOK.halo) shape(a.x, a.y, r + HALO_SIZE, 0, 0, HALO);
   shape(a.x, a.y, r, 0, 0, fill);
+  rim();
   const cos = Math.cos(a.angle), sin = Math.sin(a.angle);
   ctx.beginPath();
   if (gun) {

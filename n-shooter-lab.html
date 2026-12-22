@@ -27,7 +27,16 @@
   <button id="restart">다시 시작<span class="mouse"> (Enter)</span></button>
 </header>
 
-<nav id="labs" aria-label="실험실"></nav>
+<div id="bar">
+  <nav id="labs" aria-label="실험실"></nav>
+  <div id="looks" role="group" aria-label="보기 설정">
+    <span>보기</span>
+    <label><input type="checkbox" data-look="grid">격자</label>
+    <label><input type="checkbox" data-look="outline">테두리</label>
+    <label><input type="checkbox" data-look="traces">흔적</label>
+    <label><input type="checkbox" data-look="halo">접지 그림자</label>
+  </div>
+</div>
 
 <main>
   <div id="stage">
@@ -59,6 +68,7 @@
 
 <!-- 모듈이 아닌 일반 스크립트라서 파일을 더블클릭해 열어도 동작합니다. 순서대로 불러오며, 맨 위 선언을 서로 공유합니다. -->
 <script src="js/config.js"></script>
+<script src="js/look.js"></script>
 <script src="js/game.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/player.js"></script>
