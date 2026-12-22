@@ -11,6 +11,7 @@ const DODGE = {
   every: 1.6, windup: 0,                      // 발사 간격, 쏘기 전에 방향을 미리 보여 주는 예고 시간
   react: 0.2,                                 // 피하는 쪽의 반응 시간. 이동 속도는 왼쪽 패널의 플레이어 값을 씁니다
   auto: true, think: true,                    // 자동 회피, 판단 보기
+  zone: true, lanes: true,                    // 반응 불가 영역 보기, 투사체 예상 경로 보기
   premove: false,                             // 자동 회피가 발사 박자를 읽고 쏘기 전에 미리 움직였다가 꺾기
 };
 const DODGE_KNOBS = [
@@ -29,7 +30,10 @@ const DODGE_KNOBS = [
   { label: '반응 시간 (초)', obj: DODGE, key: 'react', min: 0, max: 0.6, step: 0.01 },
   { label: '자동 회피', obj: DODGE, key: 'auto', live: true },
   { label: '미리 움직이기', obj: DODGE, key: 'premove' },
+  '보기',
   { label: '판단 보기', obj: DODGE, key: 'think', live: true },
+  { label: '반응 불가 영역 보기', obj: DODGE, key: 'zone', live: true },
+  { label: '투사체 예상 경로 보기', obj: DODGE, key: 'lanes', live: true },
 ];
 const TURRET_RADIUS = 16;
 const GRAZE = 70;                             // 몸과의 틈이 이보다 좁게 지나가면 스치는 소리가 납니다
@@ -359,10 +363,10 @@ $('dodgeBatch').addEventListener('click', () => runDodgeBatch(1000));
 // 바닥 바로 위에 깔리는 것들: 한계 거리, 예고선, 맞는 띠
 function drawDodgeUnder() {
   const zone = deadZone();
-  if (DODGE.think) {
+  ctx.strokeStyle = color.mark;
+  if (DODGE.zone) {
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 8]);
-    ctx.strokeStyle = color.mark;
     for (const t of dodge.turrets) {          // 이 원 안에서는 보고 피할 수 없습니다
       if (!zone || zone > 3000) continue;
       ctx.globalAlpha = 0.07;
@@ -373,6 +377,9 @@ function drawDodgeUnder() {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+  if (DODGE.lanes) {
     ctx.globalAlpha = 0.1;
     ctx.lineCap = 'butt';
     for (const b of bullets) {                // 몸의 중심이 이 띠 안에 있으면 맞습니다
@@ -405,7 +412,7 @@ function drawDodgeUnder() {
 function drawDodgeOver() {
   for (const t of dodge.turrets) drawActor(t, TURRET_RADIUS, color.side, color.pale);
   const zone = deadZone();
-  if (DODGE.think && zone && zone < 3000) {
+  if (DODGE.zone && zone && zone < 3000) {
     for (const t of dodge.turrets) label('반응 불가', t.x, clamp(t.y - zone - 12, WALL + 14, world.h - WALL - 14), color.hero);
   }
   if (DODGE.think && DODGE.lead && Math.hypot(dodge.vx, dodge.vy) > 20) {   // 움직이는 동안, 지금 쏜다면 겨눌 자리
