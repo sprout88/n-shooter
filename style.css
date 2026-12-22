@@ -1,4 +1,4 @@
-/* 무채색 바탕 위에 색은 뜻이 있을 때만 씁니다: 빨강은 과녁, 금색은 강조. 낮은 밝은 바닥, 밤은 어두운 바닥. */
+/* 무채색 바탕 위에 색은 뜻이 있을 때만 씁니다: 빨강은 더미와 적, 금색은 강조. 낮은 밝은 바닥, 밤은 어두운 바닥. */
 :root{color-scheme:light dark;
   --tile:light-dark(#575863,#33343d);--floor:light-dark(#d0d0d7,#141519);--deep:light-dark(#3b3c45,#1f2026);
   --line:light-dark(#bcbdc7,#25262d);--shade:light-dark(#a6a7b2,#08090b);

@@ -15,7 +15,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
    시간은 초, 속도는 초당 이동 거리, 각도는 라디안입니다. */
 const SHORT_SIDE = 600;
 const WALL = 18;                              // 화면 끝에서 벽까지
-const SAFE_DISTANCE = 130;                    // 플레이어와 타겟 사이의 최소 거리
+const SAFE_DISTANCE = 130;                    // 플레이어와 더미 사이의 최소 거리
 const BULLET = { speed: 900, radius: 5 };
 const muzzle = r => r + BULLET.radius + 1;    // 총알이 나오는 곳: 반지름 r인 몸의 바로 바깥
 const PLAYER = {
@@ -51,17 +51,12 @@ const MOVED = { close: 'fight', horde: 'fight', sim: 'fight' };   // 합쳐진 �
 const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
 };
-const SHAPES = [                              // sides는 변의 수, 0이면 원
-  { sides: 0, r: 32 },
-  { sides: 3, r: 42 },
-  { sides: 4, r: 38 },
-  { sides: 6, r: 34 },
-];
+const SHAPES = [{ sides: 0, r: ENEMY.radius }];   // 더미의 모양. 적과 같은 크기의 원입니다 (sides는 변의 수, 0이면 원)
 
 /* ───────── 실험실 ─────────
    실험실마다 다른 상황을 차려 둡니다. 여기에 항목을 더하면 화면 위쪽에 탭이 생깁니다.
      id          주소 끝(#id)에 쓰입니다
-     targets     고정 타겟 수
+     targets     고정 더미 수
      panel       적의 수와 능력을 고르는 값 조절 패널과 자동 조종. 적 구성은 SIM을 따릅니다
      enemies     패널이 없는 실험실에서 처음부터 있는 적. 역할별 수
      brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화

@@ -7,7 +7,7 @@ function movePlayer(dt) {
   const edge = WALL + PLAYER.radius;
   const next = { x: player.x + dx * speed * dt, y: player.y + dy * speed * dt };
   for (let i = 0; i < 4; i++) {
-    for (const t of targets) {                // 타겟 표면을 따라 미끄러지도록 바깥으로 밀어냅니다
+    for (const t of targets) {                // 더미 표면을 따라 미끄러지도록 바깥으로 밀어냅니다
       const d = surfaceDistance(t, next.x, next.y), depth = PLAYER.radius - d;
       if (depth <= 0) continue;
       const nx = surfaceDistance(t, next.x + 0.01, next.y) - d, ny = surfaceDistance(t, next.x, next.y + 0.01) - d;
@@ -58,7 +58,7 @@ function update(dt) {
   for (const e of enemies) moveEnemy(e, dt);
 
   for (const b of bullets) {
-    // 빠른 총알이 타겟을 건너뛰지 않도록 반지름만큼씩 나눠서 움직입니다.
+    // 빠른 총알이 더미을 건너뛰지 않도록 반지름만큼씩 나눠서 움직입니다.
     const radius = b.r ?? BULLET.radius;      // 투사체 실험실의 투사체는 제 반지름을 가집니다
     const steps = Math.ceil(b.speed * dt / Math.min(radius, BULLET.radius));
     for (let i = 0; i < steps && !b.dead; i++) {
@@ -80,7 +80,7 @@ function update(dt) {
         sound.wall();
         burst(b.x, b.y, b.angle + Math.PI, 5, 6, 0, [mine ? 'hero' : 'mark']);
         leaveMark(b.x, b.y, 'hero', 0.3, [{ x: 0, y: 0, r: 3.5 }]);   // 총알 자국
-      } else if (target) {                    // 적의 총알은 타겟에 막히기만 합니다
+      } else if (target) {                    // 적의 총알은 더미에 막히기만 합니다
         b.dead = true;
         if (mine) removeTarget(target, b.angle); else sound.wall();
       } else if (enemy) {
@@ -111,7 +111,7 @@ function endGame(delay) {
   if (!quiet) resultTimer = setTimeout(lab.brain ? newGame : showResult, delay);
 }
 
-// 상대가 있던 판에서 타겟과 적이 모두 사라지면 이깁니다.
+// 상대가 있던 판에서 더미과 적이 모두 사라지면 이깁니다.
 function checkClear() {
   if (over || !total || targets.length || enemies.length) return;
   over = 'won';

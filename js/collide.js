@@ -1,7 +1,7 @@
 // 충돌 판정
 
 /* ───────── 충돌 판정 ───────── */
-// 점에서 타겟 표면까지의 거리입니다. 안쪽이면 음수입니다.
+// 점에서 더미 표면까지의 거리입니다. 안쪽이면 음수입니다.
 function surfaceDistance(t, x, y) {
   const d = Math.hypot(x - t.x, y - t.y);
   if (!t.sides) return d - t.r;
@@ -13,7 +13,7 @@ function surfaceDistance(t, x, y) {
 
 const hitsWall = b => b.x < WALL || b.y < WALL || b.x > world.w - WALL || b.y > world.h - WALL;
 
-// 가장 깊이 겹친 타겟과의 겹침 깊이입니다. 0이면 겹치지 않습니다.
+// 가장 깊이 겹친 더미과의 겹침 깊이입니다. 0이면 겹치지 않습니다.
 const overlap = (x, y) => Math.max(0, ...targets.map(t => PLAYER.radius - surfaceDistance(t, x, y)));
 
 // 점 p에서 선분 ab까지의 거리입니다.

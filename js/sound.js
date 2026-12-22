@@ -75,7 +75,7 @@ function tone(from, to, duration, volume, wave = 'triangle', delay = 0) {
 
 const sound = {
   shot() { noise(0.14, 2200, 0.7); tone(180, 50, 0.12, 0.5); },                          // 발사
-  hit() { noise(0.22, 1200, 0.5, 'bandpass'); tone(640, 160, 0.16, 0.3, 'square'); },    // 타겟이 부서지거나 적이 쓰러짐
+  hit() { noise(0.22, 1200, 0.5, 'bandpass'); tone(640, 160, 0.16, 0.3, 'square'); },    // 더미이 부서지거나 적이 쓰러짐
   wall() { noise(0.05, 3500, 0.2, 'highpass'); },                                        // 총알이 벽에 맞음
   enemyShot() { noise(0.12, 1500, 0.45); tone(140, 45, 0.1, 0.3); },                     // 적의 발사
   wound() { noise(0.08, 900, 0.3, 'bandpass'); },                                        // 적이 맞았지만 버팀

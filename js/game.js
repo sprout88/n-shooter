@@ -69,7 +69,7 @@ LABS.forEach((l, i) => {
   $('labs').append(b);
 });
 
-// 플레이어나 다른 타겟과 겹치지 않는 자리를 골라 타겟을 놓습니다.
+// 플레이어나 다른 더미과 겹치지 않는 자리를 골라 더미을 놓습니다.
 function scatterTargets() {
   const placed = [], shapes = SHAPES;
   for (let tries = 0; placed.length < (lab.targets ?? 0) && tries < 3000; tries++) {
@@ -115,7 +115,7 @@ function showScore() {
   $('keys').textContent = lab.brain ? '신경망이 플레이어를 조종합니다.' : keys.join(' · ') + '.';
   $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
-  $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 타겟';
+  $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 더미';
   $('left').textContent = lab.dodge ? `${dodge.dodged}/${dodge.tries}` : targets.length + enemies.length;
   $('shotsBox').hidden = !!lab.dodge;
   $('shots').textContent = shots;
