@@ -31,7 +31,6 @@ const DODGE_KNOBS = [
   { label: '판단 보기', obj: DODGE, key: 'think', live: true },
 ];
 const TURRET_RADIUS = 16;
-const SAFE = '#338ced', UNSAFE = '#eb6263';   // 판단 그림의 색: 피할 수 있는 방향과 맞는 방향
 
 const dodge = {
   turrets: [], volleys: [],                   // 포탑들, 아직 끝나지 않은 사격들
@@ -347,25 +346,35 @@ function drawDodgeOver() {
   }
   const rose = dodge.rose;
   if (!DODGE.think || !rose || clock - rose.at > 1.4) return;
-  ctx.globalAlpha = Math.min(1, (1.4 - (clock - rose.at)) / 0.4);
-  ctx.lineCap = 'round';
-  for (const { a, move } of rose.spokes) {    // 방향별 판단: 긴 파랑은 피할 수 있는 쪽, 짧은 빨강은 맞는 쪽
-    const from = PLAYER.radius + 6, to = from + (move === null ? 12 : 34);
-    ctx.strokeStyle = move === null ? UNSAFE : SAFE;
-    ctx.lineWidth = move === null ? 3 : 4;
+  const fade = Math.min(1, (1.4 - (clock - rose.at)) / 0.4), ring = PLAYER.radius + 9, slice = TAU / rose.spokes.length;
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = 3;
+  for (const { a, move } of rose.spokes) {    // 판단한 자리를 두른 얇은 고리: 맞는 방향만 붉게, 나머지는 옅게
+    ctx.globalAlpha = fade * (move === null ? 0.85 : 0.22);
+    ctx.strokeStyle = move === null ? color.mark : color.hero;
     ctx.beginPath();
-    ctx.moveTo(rose.x + Math.cos(a) * from, rose.y + Math.sin(a) * from);
-    ctx.lineTo(rose.x + Math.cos(a) * to, rose.y + Math.sin(a) * to);
+    ctx.arc(rose.x, rose.y, ring, a - slice * 0.42, a + slice * 0.42);
     ctx.stroke();
   }
-  let x = rose.x, y = rose.y, since = 0;      // 고른 길
+  ctx.globalAlpha = fade * 0.7;               // 고른 길: 가는 선과, 도착할 자리의 몸 윤곽
+  ctx.strokeStyle = color.hero;
+  ctx.lineWidth = 2;
+  let x = rose.x, y = rose.y, since = 0;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
   for (const [dx, dy, until] of rose.legs) {
-    const length = (until - since) * DODGE.moveSpeed;
-    arrow(x, y, dx * length, dy * length, 6, color.hero);
-    x += dx * length;
-    y += dy * length;
+    x += dx * (until - since) * DODGE.moveSpeed;
+    y += dy * (until - since) * DODGE.moveSpeed;
     since = until;
+    ctx.lineTo(x, y);
   }
-  label(rose.hopeless ? '피할 길 없음' : rose.legs.length ? '회피' : '그대로', rose.x, rose.y - PLAYER.radius - 52, color.hero);
+  ctx.stroke();
+  if (rose.legs.length && !rose.hopeless) {
+    ctx.beginPath();
+    ctx.arc(x, y, PLAYER.radius - 1, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = fade;
+  if (rose.hopeless) label('피할 길 없음', rose.x, rose.y - ring - 16, color.hero);
   ctx.globalAlpha = 1;
 }
