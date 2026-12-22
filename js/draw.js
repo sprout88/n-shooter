@@ -90,6 +90,10 @@ function drawBullet(b, fill) {
   ctx.moveTo(b.x, b.y);
   ctx.lineTo(b.x - cos * 14, b.y - sin * 14);
   ctx.stroke();
+  if (!b.homing) return;
+  ctx.strokeStyle = color.gold;               // 유도 총알: 같은 크기의 몸 안에 금색 심을 넣어, 밝은 바닥에서도 보이게 합니다
+  ctx.lineWidth = BULLET.radius * 2 - 5;
+  ctx.stroke();
 }
 
 // pull은 총을 뒤로 당긴 정도(0~1)입니다. 당겨도 총은 몸의 원 안에 있습니다.
@@ -152,7 +156,7 @@ function draw() {
   targets.forEach(drawTarget);
   for (const b of bullets) {
     if (b.r) shape(b.x, b.y, b.r, 0, 0, color.mark);   // 투사체 실험실: 충돌하는 원 그대로
-    else drawBullet(b, b.homing ? color.gold : b.from === 'enemy' ? color.mark : color.hero);   // 유도 총알은 금색
+    else drawBullet(b, b.homing ? '#17181c' : b.from === 'enemy' ? color.mark : color.hero);   // 유도 총알은 검은 테두리에 금색 심
   }
   enemies.forEach(drawEnemy);
   if (alive) {
