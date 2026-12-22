@@ -98,6 +98,7 @@ $('defaults').addEventListener('click', () => {
 // 자동 조종으로 여러 판을 화면 없이 빠르게 돌려 결과를 모읍니다.
 async function runBatch(rounds) {
   if (batching) return;
+  if (!count(composition())) { $('tally').textContent = '적이 없습니다. 적의 수를 올린 뒤 돌려 보세요.'; return; }
   batching = quiet = true;
   clearTimeout(resultTimer);
   $('result').hidden = true;

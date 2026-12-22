@@ -40,7 +40,7 @@ const ROLES = {                               // range는 다가와서 멈추는
 };
 const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
 const SIM = {                                 // 교전 실험실의 구성
-  gunner: 3, rusher: 2, flanker: 1, sentry: 0,
+  gunner: 0, rusher: 0, flanker: 0, sentry: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
@@ -66,7 +66,7 @@ const SHAPES = [                              // sides는 변의 수, 0이면 �
 const LABS = [
   { id: 'range', name: '기본 사격장', targets: 8 },
   { id: 'fight', name: '교전', panel: true,
-    note: '오른쪽 패널에서 적의 수와 능력을 바꾸면 새 판이 시작됩니다.' },
+    note: '오른쪽 패널에서 적의 수를 올리면 판이 시작됩니다.' },
   { id: 'evolve', name: '진화', brain: true,
     enemies: { gunner: 3, rusher: 3, flanker: 1 },
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
