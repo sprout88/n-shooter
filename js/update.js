@@ -97,11 +97,7 @@ function update(dt) {
       } else if (enemy) {
         b.dead = true;
         if (mine) hits++;
-        // 총알이 중심을 얼마나 비껴 지나가는지로 머리에 맞았는지 가립니다
-        const off = Math.abs((enemy.x - b.x) * Math.sin(b.angle) - (enemy.y - b.y) * Math.cos(b.angle));
-        const head = mine && lab.headshots && off < PLAYER.headRadius;
-        if (head) kill(enemy, b.angle, true);
-        else wound(enemy, b.angle);
+        wound(enemy, b.angle);
       } else if (!mine && !over && near(player, PLAYER.radius + radius)) {
         b.dead = true;
         hurtPlayer(b.angle, b);
@@ -145,16 +141,16 @@ function removeTarget(t, angle) {
 // 적이 한 발 맞습니다.
 function wound(e, angle) {
   e.hurt = 1;
-  if (--e.hp <= 0) { kill(e, angle, false); return; }
+  if (--e.hp <= 0) { kill(e, angle); return; }
   sound.wound();
   burst(e.x, e.y, angle, 5, 8, 0, ['mark']);
   rouse(e);
 }
 
-function kill(e, angle, head) {
+function kill(e, angle) {
   enemies = enemies.filter(other => other !== e);
-  head ? sound.head() : sound.hit();
-  burst(e.x, e.y, angle, 16, 13, 0, head ? ['gold', 'mark', 'pale'] : ['mark', 'mark', 'pale']);
+  sound.hit();
+  burst(e.x, e.y, angle, 16, 13, 0, ['mark', 'mark', 'pale']);
   leaveStain(e.x, e.y, angle, 'mark');
   if (lab.pickups && ROLES[e.role].gun) pickups.push({ x: e.x, y: e.y, angle: random(0, TAU) });   // 총을 떨어뜨립니다
   showScore();

@@ -165,8 +165,6 @@ function drawEnemy(e) {
   }
   const body = e.hurt > 0.4 ? color.pale : e.role === 'flanker' ? color.side : color.mark;   // 맞으면 잠깐 하얗게 번쩍입니다
   drawActor(e, ENEMY.radius, body, e.hurt > 0.4 ? color.mark : color.pale, ROLES[e.role].gun);
-  // 총알의 진행선이 이 가운데 원을 지나가면 한 발에 쓰러집니다
-  if (lab.headshots) shape(e.x, e.y, PLAYER.headRadius, 0, 0, e.hurt > 0.4 ? color.mark : color.pale);
   ctx.globalAlpha = 1;
 }
 
