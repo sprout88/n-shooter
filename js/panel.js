@@ -95,8 +95,8 @@ const applyTuning = tuned => showKnobs(TUNABLES, tuned);
 
 // 여러 판을 화면 없이 빠르게 돌려 결과를 모읍니다. 조종은 지금 실험실의 것(규칙, 또는 진화 중인 신경망의 1등)이 맡습니다.
 async function runBatch(rounds) {
-  if (batching) return;
   if (brain.running) { $('tally').textContent = '진화를 멈춘 뒤 돌려 보세요.'; return; }
+  if (batching) return;
   if (!count(composition())) { $('tally').textContent = '적이 없습니다. 적의 수를 올린 뒤 돌려 보세요.'; return; }
   batching = quiet = true;
   clearTimeout(resultTimer);

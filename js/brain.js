@@ -149,7 +149,7 @@ function breed(ranked) {
 }
 
 async function evolve() {
-  if (brain.running) return;
+  if (brain.running || batching) return;
   if (!count(composition())) { $('evolveStatus').textContent = '적이 없습니다. 오른쪽 패널에서 적의 수를 올린 뒤 시작하세요.'; return; }
   brain.running = true;
   $('evolve').textContent = '멈춤';
