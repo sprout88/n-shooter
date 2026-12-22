@@ -50,13 +50,12 @@ function autopilot(dt) {
   if ((pilot.actFor -= dt) <= 0) pilot.act = player.reloading > 0 ? '재장전' : target ? '조준' : '대기';
 
   if (target) {
-    const turn = wrap(Math.atan2(target.y - player.y, target.x - player.x) + pilot.jitter - player.angle);
+    const turn = wrap(Math.atan2(target.y - player.y, target.x - player.x) - player.angle);
     player.angle += clamp(turn, -AUTO.turn * dt, AUTO.turn * dt);
     if (Math.abs(turn) < 0.05 && player.fireWait <= 0 && player.reloading <= 0) {
       if (!limited() || player.ammo) say('발사');
       fire();
       player.fireWait = AUTO.fireEvery;
-      pilot.jitter = random(-AUTO.error, AUTO.error);   // 다음 발의 조준 오차
     }
   }
   if (limited() && (!player.ammo || (!target && player.ammo < PLAYER.magazine))) reload();

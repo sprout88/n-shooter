@@ -38,7 +38,7 @@ const ROLES = {                               // range는 다가와서 멈추는
   flanker: { speed: 170, hp: 1, range: 200, fireEvery: 1.9, gun: true },   // 우회: 사수 둘레를 돌며 쏩니다
   sentry: { speed: 0, hp: 2, fireEvery: 1.3, gun: true, still: true },     // 고정: 제자리에서 돌아보며 쏘기만 합니다. 밀려나지도 않습니다
 };
-const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
+const AUTO = { on: false, fireEvery: 0.25, turn: 9 };   // 자동 조종: 발사 간격, 회전 속도
 const SIM = {                                 // 교전 실험실의 구성
   gunner: 0, rusher: 0, flanker: 0, sentry: 0,   // 처음에는 빈 방입니다. 패널에서 적을 골라 넣습니다
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
