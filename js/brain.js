@@ -112,7 +112,7 @@ function think(dt) {
 /* ───────── 진화 ───────── */
 // 한 판의 점수입니다. 쓰러뜨린 수가 가장 크고, 살아남기와 정확한 사격, 빠른 승리에 덤을 줍니다.
 function fitness() {
-  const kills = total - enemies.length - pendingCount();
+  const kills = total - enemies.length;
   return kills * 100 + hits * 10 - shots * 0.5 + Math.max(0, player.hp) * 20
     + (over === 'won' ? 300 + (BRAIN.seconds - clock) * 5 : 0);
 }

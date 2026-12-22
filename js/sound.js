@@ -86,7 +86,6 @@ const sound = {
   reload() { noise(0.05, 2600, 0.25, 'highpass'); tone(300, 220, 0.06, 0.2, 'square'); },   // 탄창을 뺌
   ready() { noise(0.04, 3000, 0.3, 'highpass'); tone(420, 520, 0.05, 0.25, 'square', 0.05); },   // 장전 끝
   punch() { noise(0.12, 500, 0.5); },                                                    // 돌격형의 주먹
-  door() { noise(0.25, 300, 0.5); tone(130, 80, 0.3, 0.35); },                           // 증원이 들어옴
   graze(close) { gust(0.34 - 0.1 * close, 900 + 1500 * close, 0.25 + 0.55 * close); },   // 투사체가 스쳐 지나감. 가까울수록 짧고 크고 날카롭습니다
   clear() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 0.3, 'triangle', i * 0.11)); },   // 이김
 };

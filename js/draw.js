@@ -24,7 +24,7 @@ function shape(x, y, r, sides, angle, fill) {
   ctx.fill();
 }
 
-// 바닥에는 벽 위치를 알려 주는 테두리와, 증원이 들어오는 문만 그립니다.
+// 바닥에는 격자와 흔적, 벽 위치를 알려 주는 테두리만 그립니다.
 function drawFloor() {
   const { w, h } = world;
   ctx.fillStyle = color.floor;
@@ -61,12 +61,6 @@ function drawFloor() {
   ctx.strokeStyle = color.line;
   ctx.lineWidth = 5;
   ctx.strokeRect(WALL, WALL, w - WALL * 2, h - WALL * 2);
-  if (!waveList().length) return;
-  ctx.fillStyle = pending.length ? color.gold : color.line;   // 증원이 남아 있는 동안은 금색입니다
-  for (const d of doors) {
-    const flat = d.y <= WALL + 1 || d.y >= h - WALL - 1;
-    ctx.fillRect(d.x - (flat ? 45 : 5), d.y - (flat ? 5 : 45), flat ? 90 : 10, flat ? 10 : 90);
-  }
 }
 
 function drawWall(w) {

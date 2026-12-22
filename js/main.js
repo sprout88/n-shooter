@@ -7,7 +7,7 @@ function resize() {
   const scale = Math.min(box.width, box.height) / SHORT_SIDE;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = box.width / scale, h = box.height / scale;
-  for (const o of [player, ...targets, ...enemies, ...bullets, ...shards, ...walls, ...doors, ...marks]) {   // 창 크기가 바뀌면 배치 비율을 유지합니다
+  for (const o of [player, ...targets, ...enemies, ...bullets, ...shards, ...walls, ...marks]) {   // 창 크기가 바뀌면 배치 비율을 유지합니다
     o.x *= w / world.w;
     o.y *= h / world.h;
   }
@@ -17,10 +17,6 @@ function resize() {
     t.y = clamp(t.y, edge, h - edge);
   }
   Object.assign(world, { w, h, scale, dpr });
-  for (const d of doors) {                                 // 문은 벽 위에 그대로 붙어 있게 합니다
-    d.x = clamp(d.x, WALL, w - WALL);
-    d.y = clamp(d.y, WALL, h - WALL);
-  }
   buildNodes();
   if (lab.dodge) placeTurrets();
   pushOutWalls(player, PLAYER.radius);

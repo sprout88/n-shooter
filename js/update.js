@@ -56,10 +56,6 @@ function update(dt) {
   player.fireWait = Math.max(0, player.fireWait - dt);
   if (player.reloading > 0 && (player.reloading -= dt) <= 0) finishReload();
 
-  if (!over && pending.length) {              // 증원은 때가 되거나, 방이 비고 조금 뒤에 들어옵니다
-    if (!enemies.length) pending[0].at = Math.min(pending[0].at, clock + 1.2);
-    if (clock >= pending[0].at) spawnWave(pending.shift());
-  }
   for (const e of enemies) moveEnemy(e, dt);
 
   for (const b of bullets) {
@@ -111,9 +107,9 @@ function endGame(delay) {
   if (!quiet) resultTimer = setTimeout(lab.brain ? newGame : showResult, delay);
 }
 
-// 상대가 있던 판에서 타겟과 적, 남은 증원이 모두 사라지면 이깁니다.
+// 상대가 있던 판에서 타겟과 적이 모두 사라지면 이깁니다.
 function checkClear() {
-  if (over || !total || targets.length || enemies.length || pending.length) return;
+  if (over || !total || targets.length || enemies.length) return;
   over = 'won';
   endGame(600);
 }

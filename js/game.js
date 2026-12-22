@@ -7,7 +7,7 @@ const gait = { phase: 0, stride: 0, x: 0, y: 1 };   // 걷는 모습: 걸음 위
 const pilot = { x: 0, y: 0, jitter: 0, strafe: 1, swap: 0, act: '', actFor: 0, view: null };   // 자동 조종이 정한 이동 방향과 조준 오차, 지금 하는 일, 화면에 그릴 판단 근거
 const held = new Set();                       // 지금 누르고 있는 이동 키
 let pointer = null;                           // 마지막 마우스 위치(화면 좌표)
-let targets = [], enemies = [], bullets = [], shards = [], walls = [], nodes = [], doors = [], pending = [];
+let targets = [], enemies = [], bullets = [], shards = [], walls = [], nodes = [];
 let marks = [];                               // 바닥에 남은 싸움의 흔적. 그림일 뿐 판에는 영향이 없습니다
 let total = 0, shots = 0, hits = 0, clock = 0, resultTimer = 0;
 let over = '';                                // 판이 끝났으면 'won' 또는 'lost'
@@ -15,7 +15,6 @@ let quiet = false, batching = false;          // 여러 판을 몰아서 돌리�
 let lab = LABS[0];                            // 지금 열려 있는 실험실
 
 const count = spawn => Object.values(spawn).reduce((n, k) => n + k, 0);
-const pendingCount = () => pending.reduce((n, w) => n + count(w.spawn), 0);
 const combat = () => !!(lab.panel || lab.enemies);
 const friendly = () => !!lab.panel && SIM.friendly;
 const limited = () => !PLAYER.endless;        // 탄창을 쓰는지. 왼쪽 패널의 '탄창 무한'이 꺼져 있을 때입니다
@@ -24,12 +23,6 @@ const piloted = () => quiet || !!lab.brain || (lab.panel && AUTO.on) || (lab.dod
 // 교전 실험실은 패널 값으로 구성을 정하고, 나머지는 LABS에 적힌 대로입니다.
 const composition = () => lab.panel ? { gunner: SIM.gunner, rusher: SIM.rusher, flanker: SIM.flanker, sentry: SIM.sentry } : lab.enemies ?? {};
 const wallList = () => lab.panel && SIM.cover ? PILLARS : [];
-function waveList() {
-  if (!lab.panel) return lab.waves ?? [];
-  const spawn = Object.fromEntries(Object.entries(composition()).filter(([role]) => !ROLES[role].still)   // 고정된 적은 문으로 걸어 들어오지 않습니다
-    .map(([role, n]) => [role, Math.ceil(n / 2)]));
-  return count(spawn) ? Array.from({ length: SIM.waves }, (_, i) => ({ at: 7 * (i + 1), spawn })) : [];
-}
 
 function newGame() {
   clearTimeout(resultTimer);
@@ -40,16 +33,14 @@ function newGame() {
   });
   aim();
   walls = wallList().map(([fx, fy, w, h]) => ({ x: fx * world.w, y: fy * world.h, w, h }));
-  doors = DOORS.map(([fx, fy]) => ({ x: WALL + fx * (world.w - WALL * 2), y: WALL + fy * (world.h - WALL * 2) }));
   buildNodes();
   targets = scatterTargets();
   enemies = [];
   for (const [role, n] of Object.entries(composition())) for (let i = 0; i < n; i++) scatterEnemy(role);
-  pending = waveList().map(w => ({ ...w }));
   bullets = [];
   shards = [];
   marks = [];
-  total = targets.length + enemies.length + pendingCount();
+  total = targets.length + enemies.length;
   shots = hits = clock = 0;
   over = '';
   if (lab.dodge) setupDodge();
@@ -120,24 +111,6 @@ function scatterEnemy(role) {
   }
 }
 
-// 증원은 문 하나로 몰려 들어옵니다.
-function spawnWave(wave) {
-  const door = doors[Math.floor(rng() * doors.length)];
-  const inward = Math.atan2(world.h / 2 - door.y, world.w / 2 - door.x);
-  for (const [role, n] of Object.entries(wave.spawn)) {
-    for (let i = 0; i < n; i++) {
-      const along = random(-50, 50), deep = ENEMY.radius + 14 + random(0, 40);
-      const e = makeEnemy(role,
-        door.x + Math.cos(inward) * deep - Math.sin(inward) * along,
-        door.y + Math.sin(inward) * deep + Math.cos(inward) * along);
-      e.cooldown = random(0.8, 1.6);
-      enemies.push(e);
-    }
-  }
-  sound.door();
-  showScore();
-}
-
 function showScore() {
   if (quiet) return;
   $('hpBox').hidden = !combat();
@@ -147,7 +120,7 @@ function showScore() {
   $('ammoBox').hidden = !limited() || !!lab.dodge;
   $('ammo').textContent = `${player.ammo}/${PLAYER.magazine}`;
   $('leftLabel').textContent = lab.dodge ? '피함' : combat() ? '남은 적' : '남은 타겟';
-  $('left').textContent = lab.dodge ? `${dodge.dodged}/${dodge.tries}` : targets.length + enemies.length + pendingCount();
+  $('left').textContent = lab.dodge ? `${dodge.dodged}/${dodge.tries}` : targets.length + enemies.length;
   $('shotsBox').hidden = !!lab.dodge;
   $('shots').textContent = shots;
 }
@@ -156,7 +129,7 @@ function showResult() {
   const accuracy = shots ? Math.round(hits / shots * 100) : 0;
   $('verdict').textContent = over === 'lost' ? '쓰러졌습니다' : combat() ? '모두 쓰러뜨렸습니다' : '모두 맞혔습니다';
   $('summary').textContent = over === 'lost'
-    ? `적 ${enemies.length + pendingCount()}명 남음, 명중률 ${accuracy}%`
+    ? `적 ${enemies.length}명 남음, 명중률 ${accuracy}%`
     : `${shots}발 발사, 명중률 ${accuracy}%`;
   $('result').hidden = false;
   if (over === 'won') sound.clear();

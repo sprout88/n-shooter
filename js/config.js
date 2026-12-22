@@ -40,7 +40,7 @@ const ROLES = {                               // range는 다가와서 멈추는
 };
 const AUTO = { on: false, error: 0.05, fireEvery: 0.25, turn: 9 };   // 자동 조종: 조준 오차, 발사 간격, 회전 속도
 const SIM = {                                 // 교전 실험실의 구성
-  gunner: 3, rusher: 2, flanker: 1, sentry: 0, waves: 1, cover: true,
+  gunner: 3, rusher: 2, flanker: 1, sentry: 0, cover: true,
   friendly: true,                             // 적의 총알이 적도 맞힘. 아군이 사선에 있으면 쏘지 않고 비켜섭니다
   speed: 1, think: true,                      // 재생 속도, 자동 조종의 판단을 화면에 그릴지
 };
@@ -54,7 +54,6 @@ const SHAPES = [                              // sides는 변의 수, 0이면 �
   { sides: 4, r: 38 },
   { sides: 6, r: 34 },
 ];
-const DOORS = [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]];   // 증원이 들어오는 문. 벽 안쪽 영역에서의 비율 위치
 const PILLARS = [                             // 엄폐물: [가로 비율, 세로 비율, 너비, 높이]
   [0.27, 0.28, 90, 90], [0.73, 0.28, 40, 150], [0.27, 0.72, 150, 40], [0.73, 0.72, 90, 90],
 ];
@@ -65,7 +64,6 @@ const PILLARS = [                             // 엄폐물: [가로 비율, 세�
      targets     고정 타겟 수
      panel       적의 수와 능력을 고르는 값 조절 패널과 자동 조종. 적 구성은 SIM을 따릅니다
      enemies     패널이 없는 실험실에서 처음부터 있는 적. 역할별 수
-     waves       패널이 없는 실험실의 증원. at초가 지나거나 적이 다 쓰러지면 문으로 들어옵니다
      brain       신경망이 사수를 조종하고, 세대를 거치며 진화
      dodge       포탑이 쏘는 투사체를 피하기만 함 */
 const LABS = [
@@ -73,7 +71,7 @@ const LABS = [
   { id: 'fight', name: '교전', panel: true,
     note: '오른쪽 패널에서 적의 수와 능력을 바꾸면 새 판이 시작됩니다.' },
   { id: 'evolve', name: '진화', brain: true,
-    enemies: { gunner: 3, rusher: 3, flanker: 1 }, waves: [{ at: 10, spawn: { gunner: 1, rusher: 2 } }],
+    enemies: { gunner: 3, rusher: 3, flanker: 1 },
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
   { id: 'dodge', name: '투사체', dodge: true,
     note: '포탑이 쏘는 투사체를 보고 피할 수 있는지 봅니다. 점선 원 안에서는 반응해서는 못 피합니다.' },
