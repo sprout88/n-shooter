@@ -214,7 +214,7 @@ function draw() {
   for (const s of shards) shape(s.x, s.y, s.r * s.life, s.sides, s.angle, color[s.color]);
   if (alive && !over && lab.pilot && SIM.think && pilot.view) drawThinking();
   if (lab.dodge) drawDodgeOver();
-  if (lab.brain) drawNet();
+  if (lab.brain) kind().draw();
 }
 
 /* ───────── 자동 조종의 판단 보기 ─────────

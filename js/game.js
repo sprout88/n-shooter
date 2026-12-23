@@ -69,6 +69,7 @@ function openLab(id, fresh = true) {
   $('tally').textContent = '';
   $('batchRow').hidden = $('tally').hidden = !lab.pilot && !lab.brain;   // 몰아서 돌리기는 규칙이나 신경망이 조종하는 실험실에서만
   $('brainPanel').hidden = !lab.brain;
+  if (lab.brain) { useMind(lab.brain); showEvolution(); }
   $('dodgePanel').hidden = !lab.dodge;
   applyTuning(!!lab.panel);
   if (fresh) newGame();

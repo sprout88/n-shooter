@@ -20,11 +20,22 @@ const GENES = (SENSES.length + 1) * BRAIN.hidden + (BRAIN.hidden + 1) * ACTS.len
 const BRAIN_KEY = 'n-shooter-lab.brain';
 
 const brain = {
-  pop: [], current: null,                     // 지금 세대의 유전자들, 지금 플레이어를 조종하는 유전자
-  generation: 0, history: [],                 // history는 세대별 { best, mean, wins }
   running: false, demoDone: null,             // 진화 중인지, 시연 한 판이 끝나기를 기다리는 중인지
   view: null,                                 // 방금 계산한 각 뉴런의 값. 그림에 씁니다
 };
+/* 진화 방식마다 따로 가지는 상태입니다. mind는 지금 실험실의 것을 가리킵니다.
+     pop, current   지금 세대의 유전자들, 지금 플레이어를 조종하는 유전자
+     generation, history   history는 세대별 { best, mean, wins, … }
+   방식이 하는 일(무작위 개체 만들기, 계산, 다음 세대 만들기, 저장)은 KINDS에 모아 둡니다 (fixed는 이 파일, neat는 js/neat.js). */
+const newMind = () => ({ pop: [], current: null, generation: 0, history: [] });
+const minds = { fixed: newMind(), neat: newMind() };
+let mind = minds.fixed;
+const KINDS = {};
+const kind = () => KINDS[lab.brain] ?? KINDS.fixed;
+function useMind(name) {                      // 실험실이 바뀔 때 그 방식의 상태로 갈아탑니다
+  mind = minds[name] ?? minds.fixed;
+  brain.view = null;
+}
 
 // 대략 정규분포를 따르는 난수입니다.
 const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.2;
@@ -104,7 +115,7 @@ function forward(genome, input) {
 
 // 신경망의 출력을 플레이어의 행동으로 옮깁니다. autopilot과 같은 자리에서 불립니다.
 function think(dt) {
-  const view = brain.view = forward(brain.current, sense());
+  const view = brain.view = kind().forward(mind.current, sense());
   const [ahead, right, turn, shoot] = view.out;
   const cos = Math.cos(player.angle), sin = Math.sin(player.angle);
   const mx = cos * ahead - sin * right, my = sin * ahead + cos * right, m = Math.hypot(mx, my);
@@ -127,7 +138,7 @@ function fitness() {
 // 유전자 하나를 정해진 판들에서 화면 없이 돌려 평균 점수를 냅니다.
 function evaluate(genome, seeds) {
   let score = 0, wins = 0;
-  brain.current = genome;
+  mind.current = genome;
   for (const seed of seeds) {
     rng = seeded(seed);
     newGame();
@@ -167,20 +178,22 @@ async function evolve() {
     clearTimeout(resultTimer);
     const seeds = Array.from({ length: BRAIN.games }, () => Math.floor(Math.random() * 2 ** 31));
     const ranked = [];
-    for (const genome of brain.pop) {
+    for (const genome of mind.pop) {
       ranked.push(evaluate(genome, seeds));
-      $('evolveStatus').textContent = `${brain.generation + 1}세대 평가 중… ${ranked.length}/${brain.pop.length}`;
+      $('evolveStatus').textContent = `${mind.generation + 1}세대 평가 중… ${ranked.length}/${mind.pop.length}`;
       await pause();                          // 화면이 멈추지 않게 개체마다 숨을 돌립니다
       if (!brain.running) return;             // 멈추거나 다른 실험실로 갔으면 이번 세대는 버립니다
     }
     ranked.sort((a, b) => b.score - a.score);
-    brain.generation++;
-    brain.history.push({
+    mind.generation++;
+    mind.history.push({
       best: Math.round(ranked[0].score), wins: ranked[0].wins,
       mean: Math.round(ranked.reduce((n, r) => n + r.score, 0) / ranked.length),
     });
-    brain.pop = breed(ranked);
-    brain.current = brain.pop[0];
+    const note = kind().note?.(ranked[0].genome) ?? {};
+    mind.pop = kind().breed(ranked);
+    Object.assign(mind.history.at(-1), note, kind().census?.() ?? {});
+    mind.current = mind.pop[0];
     saveBrain();
     showEvolution();
     if ($('demo').checked) {                  // 이번 세대의 1등이 싸우는 모습을 한 판 보여 줍니다
@@ -198,7 +211,7 @@ function stopEvolving() {
   brain.running = false;
   batching = quiet = false;
   rng = Math.random;
-  brain.current = brain.pop[0];
+  mind.current = mind.pop[0];
   brain.demoDone?.();
   brain.demoDone = null;
   $('evolve').textContent = '진화 시작';
@@ -208,42 +221,52 @@ function stopEvolving() {
 
 function resetBrain() {
   stopEvolving();
-  brain.pop = Array.from({ length: BRAIN.population }, randomGenome);
-  brain.current = brain.pop[0];
-  brain.generation = 0;
-  brain.history = [];
-  try { localStorage.removeItem(BRAIN_KEY); } catch {}
+  mind.pop = kind().fresh();
+  mind.current = mind.pop[0];
+  mind.generation = 0;
+  mind.history = [];
+  try { localStorage.removeItem(kind().key); } catch {}
   showEvolution();
   if (lab.brain) newGame();
 }
 
-// 창을 닫았다 열어도 이어서 진화할 수 있게 브라우저에 저장합니다.
+// 창을 닫았다 열어도 이어서 진화할 수 있게 브라우저에 저장합니다. 방식마다 저장 이름과 담는 모양이 다릅니다.
 function saveBrain() {
+  const k = kind();
   try {
-    localStorage.setItem(BRAIN_KEY, JSON.stringify({
-      genes: GENES, generation: brain.generation, history: brain.history,
-      pop: brain.pop.map(g => Array.from(g, v => Math.round(v * 1e4) / 1e4)),
-    }));
+    localStorage.setItem(k.key, JSON.stringify({ generation: mind.generation, history: mind.history, ...k.pack(mind.pop) }));
   } catch {}
 }
 
-function loadBrain() {
+function loadBrain(name) {
+  const k = KINDS[name], m = minds[name];
   try {
-    const saved = JSON.parse(localStorage.getItem(BRAIN_KEY));
-    if (saved?.genes !== GENES || saved.pop?.length !== BRAIN.population) return false;   // 구조가 바뀌었으면 쓰지 않습니다
-    brain.pop = saved.pop.map(g => Float32Array.from(g));
-    brain.generation = saved.generation;
-    brain.history = saved.history;
-    brain.current = brain.pop[0];
+    const saved = JSON.parse(localStorage.getItem(k.key));
+    const pop = saved && k.unpack(saved);     // 구조가 바뀌었으면 쓰지 않습니다
+    if (!pop) return false;
+    m.pop = pop;
+    m.generation = saved.generation;
+    m.history = saved.history;
+    m.current = m.pop[0];
     return true;
   } catch { return false; }
 }
 
+KINDS.fixed = {
+  key: BRAIN_KEY,
+  fresh: () => Array.from({ length: BRAIN.population }, randomGenome),
+  forward, breed,
+  pack: pop => ({ genes: GENES, pop: pop.map(g => Array.from(g, v => Math.round(v * 1e4) / 1e4)) }),
+  unpack: saved => saved.genes === GENES && saved.pop?.length === BRAIN.population && saved.pop.map(g => Float32Array.from(g)),
+  draw: drawNet,
+};
+
 function showEvolution() {
-  const last = brain.history.at(-1);
+  const last = mind.history.at(-1);
   if (!brain.running || last) {
     $('evolveStatus').textContent = last
-      ? `${brain.generation}세대 · 최고 ${last.best}점 · 평균 ${last.mean}점 · 1등이 ${BRAIN.games}판 중 ${last.wins}판 승리`
+      ? `${mind.generation}세대 · 최고 ${last.best}점 · 평균 ${last.mean}점 · 1등이 ${BRAIN.games}판 중 ${last.wins}판 승리`
+        + (last.species ? `\n종 ${last.species}개 · 1등은 중간 뉴런 ${last.nodes}개, 연결 ${last.conns}개` : '')
       : '아직 진화 전입니다. 지금은 무작위 신경망이 조종합니다.';
   }
   drawChart(-1);
@@ -274,7 +297,7 @@ function fit(el) {
 
 // 세대별 최고 점수와 평균 점수의 꺾은선입니다. hover는 마우스가 가리키는 세대(없으면 -1).
 function drawChart(hover) {
-  const { g, w, h } = fit($('chart')), data = brain.history;
+  const { g, w, h } = fit($('chart')), data = mind.history;
   const left = 34, right = 8, top = 8, bottom = 18;
   const low = Math.min(0, ...data.map(d => d.mean)), high = Math.max(100, ...data.map(d => d.best));
   const px = i => left + (data.length > 1 ? i / (data.length - 1) : 0.5) * (w - left - right);
@@ -323,7 +346,7 @@ function drawChart(hover) {
 
 // 신경망입니다. 동그라미는 뉴런의 지금 값, 선은 연결이고, 지금 신호가 많이 흐르는 선일수록 진합니다.
 function drawNet() {
-  const { g, w, h } = fit($('net')), view = brain.view, genome = brain.current;
+  const { g, w, h } = fit($('net')), view = brain.view, genome = mind.current;
   if (!view || !genome) return;
   const x = [108, w / 2 + 22, w - 76];        // 입력, 중간, 출력 층의 가로 위치
   const rows = (n, i) => 10 + (i + 0.5) * (h - 20) / n;
@@ -382,13 +405,17 @@ function drawNet() {
 $('evolve').addEventListener('click', () => brain.running ? stopEvolving() : evolve());
 $('reset').addEventListener('click', resetBrain);
 $('chart').addEventListener('pointermove', e => {
-  const box = $('chart').getBoundingClientRect(), n = brain.history.length;
+  const box = $('chart').getBoundingClientRect(), n = mind.history.length;
   const at = (e.clientX - box.left - 34) / (box.width - 42);
   drawChart(n ? clamp(Math.round(at * (n - 1)), 0, n - 1) : -1);
 });
 $('chart').addEventListener('pointerleave', () => drawChart(-1));
 
-if (!loadBrain()) {
-  brain.pop = Array.from({ length: BRAIN.population }, randomGenome);
-  brain.current = brain.pop[0];
+// 저장된 것이 있으면 이어서, 없으면 무작위 개체들로 시작합니다. neat.js가 KINDS.neat를 채운 뒤 main.js가 부릅니다.
+function wakeBrains() {
+  for (const name of Object.keys(KINDS)) {
+    if (loadBrain(name)) continue;
+    minds[name].pop = KINDS[name].fresh();
+    minds[name].current = minds[name].pop[0];
+  }
 }

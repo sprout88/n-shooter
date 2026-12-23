@@ -54,7 +54,7 @@ main{display:flex;flex:1;min-height:260px}
 #brainPanel{width:350px}
 #brainPanel .row{margin-top:10px}
 #brainPanel p{margin-top:6px}
-#evolveStatus{min-height:3em}
+#evolveStatus{min-height:4.5em;white-space:pre-line}
 .legend{display:flex;align-items:center;gap:6px}
 .legend i{width:14px;height:3px;border-radius:2px}
 .legend i~i{margin-left:10px}

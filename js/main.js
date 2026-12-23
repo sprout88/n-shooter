@@ -52,6 +52,7 @@ const themeWatch = new MutationObserver(readColors);
 
 function start(saved) {
   readColors();
+  wakeBrains();
   openLab(saved?.lab ?? location.hash.slice(1), false);   // 새 버전이 게시돼도 같은 실험실에서 다시 시작합니다
   resize();
   newGame();

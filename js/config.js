@@ -64,7 +64,7 @@ const SHAPES = [{ sides: 0, r: ENEMY.radius }];   // 더미의 모양. 적과 �
      targets     고정 더미 수
      panel       오른쪽 패널에서 적의 수와 능력을 고릅니다. 적 구성은 SIM을 따릅니다
      pilot       정해 둔 규칙이 플레이어를 조종합니다 (js/autopilot.js). 값은 표적 고르는 법입니다
-     brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화합니다
+     brain       신경망이 플레이어를 조종하고, 세대를 거치며 진화합니다. 값은 진화 방식입니다 (fixed: 모양은 그대로 가중치만, neat: 모양까지)
      royale      적끼리도 싸우고, 안전 구역이 줄어듭니다. 마지막까지 남으면 이깁니다
      dodge       포탑이 쏘는 투사체를 피하기만 합니다 */
 const LABS = [
@@ -77,8 +77,10 @@ const LABS = [
     note: '정해 둔 규칙이 조종합니다. 적마다 한 발의 이득을 점수로 매겨 가장 높은 적을 쏩니다. 경직된 적은 미뤄 두고 다른 적을 쏩니다.' },
   { id: 'round', name: '순회 규칙 기반', panel: true, pilot: 'round',
     note: '정해 둔 규칙이 조종합니다. 모든 적을 한 번씩 돌아가며 쏩니다.' },
-  { id: 'evolve', name: '진화 알고리즘', panel: true, brain: true,
+  { id: 'evolve', name: '진화 알고리즘', panel: true, brain: 'fixed',
     note: '진화 시작을 누르면 세대마다 더 잘 싸우는 신경망이 살아남습니다.' },
+  { id: 'neat', name: 'NEAT', panel: true, brain: 'neat',
+    note: '진화 시작을 누르면 가중치뿐 아니라 신경망의 모양도 진화합니다. 연결 몇 개에서 시작해 연결과 뉴런이 하나씩 늘어납니다.' },
   { id: 'royale', name: '배틀로얄', panel: true, royale: true,
     note: '직접 조종합니다. 적끼리도 서로 싸웁니다. 줄어드는 원 밖에 있으면 체력이 깎입니다. 마지막까지 남으면 이깁니다.' },
   { id: 'dodge', name: '투사체 회피', dodge: true,
